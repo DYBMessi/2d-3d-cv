@@ -4,9 +4,10 @@ from io import BytesIO
 import json
 import os
 from pathlib import Path
+import re
 from typing import Annotated, Literal
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 from pydantic import BaseModel, Field, ValidationError, model_validator
 import requests
 
@@ -37,15 +38,21 @@ facing 可以是另一个元素 ID，也可用 left、right、camera、away。�
 仅输出 JSON 对象。示例格式：
 {"scene_type":"tabletop","description":"场景描述","surfaces":[{"id":"table","kind":"tabletop","source":"observed"}],"openings":[],"objects":[],"background":[],"assumptions":[]}
 JSON Schema 如下。"""
-LOCAL_PROMPT = """Classify this photo: indoor (room), outdoor, tabletop (objects on a close-up surface),
+_LOCAL_CONTEXT = """Classify this photo: indoor (room), outdoor, tabletop (objects on a close-up surface),
 object (a single close-up subject), or uncertain (no reliable spatial clues).
 Output only a compact JSON object like {"type":"indoor","base":true,"items":[["sofa",10,230,470,820]]}.
-"base" is true only when the room floor, outdoor ground or table surface is clearly visible.
-List up to four distinct, prominent visible objects from largest to smallest (only one for object).
-Use short English noun labels, such as table, sofa, chair, cabinet, TV, bed, mug, bottle, or plant.
+"base" is true only when the room floor, outdoor ground or table surface is clearly visible."""
+_LOCAL_FORMAT = """Use short English noun labels, such as table, sofa, chair, cabinet, TV, bed, mug, bottle, or plant.
 Use tight boxes [label,left,top,right,bottom], normalized independently to 0–1000 from top left.
 Exclude walls, openings, ground, sky, rugs, and the supporting surface in tabletop. Do not invent hidden items.
 Use the specified type unless it is auto. Consider user notes when identifying visible items."""
+_FIRST_INVENTORY = "List up to four distinct, prominent visible objects from largest to smallest (only one for object)."
+LOCAL_PROMPT = "\n".join((_LOCAL_CONTEXT, _FIRST_INVENTORY, _LOCAL_FORMAT))
+_RECHECK = ("List at most six separate, clearly recognizable objects (only one for object). For tabletop, "
+            "include utensils with visible heads even if small, beside or overlapping a larger dish. "
+            "Each distinct instance has its own box, including separate dishes, cups or cutlery. "
+            "Do not list food as part of a dish as a second object unless it is clearly a main subject. "
+            "For other scenes list prominent visible objects from largest to smallest.")
 
 
 class Surface(BaseModel):
@@ -72,6 +79,8 @@ class SceneObject(BaseModel):
     label: str = Field(min_length=1, max_length=80)
     source: Source
     bbox_uv: Box | None = None
+    point_uv: Point | None = None
+    handle_uv: Point | None = None
     support_id: str | None = None
     against_id: str | None = None
     facing: str | None = None
@@ -121,6 +130,10 @@ class ScenePlan(BaseModel):
             if box is not None and (box[0] >= box[2] or box[1] >= box[3]):
                 raise ValueError("边框坐标必须按左、上、右、下排列。")
         for item in self.objects:
+            if item.bbox_uv:
+                l, t, r, b = item.bbox_uv
+                if any(p and not (l <= p[0] <= r and t <= p[1] <= b) for p in (item.point_uv, item.handle_uv)):
+                    raise ValueError("实例内点必须在该物体边框内。")
             refs = set(item.in_front_of)
             refs.update(ref for ref in (item.support_id, item.against_id) if ref is not None)
             if item.facing not in (None, "left", "right", "camera", "away"):
@@ -176,11 +189,183 @@ def _check_request(supplement: str, scene_type: str) -> None:
         raise PlanningError("场景补充说明最多 1000 字。")
 
 
+_SPOON = re.compile(r"\b(?:spoons?|teaspoons?|tablespoons?|cutlery|utensil)\b|勺|汤匙", re.I)
+_SPOON_PARTS = """Inspect this one utensil. Identify it as spoon, fork, knife or unknown. For a spoon, locate
+its bowl and the last visible portion of the handle (the last quarter of visible length, away from the bowl).
+Draw two tight boxes [left,top,right,bottom] around those parts. If either part is hidden set its box to null.
+Coordinates in this crop are normalized independently to 0–1000, origin top left. Return only JSON
+{"kind":"spoon|fork|knife|unknown","bowl_box":[x1,y1,x2,y2],"handle_end_box":[x1,y1,x2,y2]}."""
+
+
+def _crop_bounds(image: Image.Image, box: Box) -> tuple[int, int, int, int]:
+    return tuple(round(v*n) for v, n in zip(box, image.size*2))
+
+
+def _read_box(values) -> Box | None:
+    box = _coordinates(values, 4)
+    if box and box[0] < box[2] and box[1] < box[3]:
+        return box
+    return None
+
+
+def spoon_landmarks(image: Image.Image, box: Box, profile: Profile) -> tuple[Point, Point] | None:
+    """Inspect a utensil crop and return the bowl and visible handle interiors in full-photo UV."""
+    x0, y0, x1, y1 = _crop_bounds(image, box)
+    if min(x1-x0, y1-y0) < 16:
+        return
+    try:
+        raw = query_image(image.crop((x0, y0, x1, y1)), _SPOON_PARTS, profile, timeout=12)
+    except LocalizationError:
+        return
+    if not isinstance(raw, dict) or raw.get("kind") != "spoon":
+        return
+    head, end = (_read_box(raw.get(key)) for key in ("bowl_box", "handle_end_box"))
+    if head is None or end is None:
+        return
+    hx, hy = (head[0]+head[2])/2, (head[1]+head[3])/2
+    ex, ey = (end[0]+end[2])/2, (end[1]+end[3])/2
+    if max(abs(hx-ex), abs(hy-ey)) < .25:
+        return
+    return (((x0+hx*(x1-x0))/image.width, (y0+hy*(y1-y0))/image.height),
+            ((x0+ex*(x1-x0))/image.width, (y0+ey*(y1-y0))/image.height))
+
+
+def _inspect_spoon(image: Image.Image, item: SceneObject, profile: Profile) -> None:
+    if not _SPOON.search(item.label):
+        return
+    landmarks = spoon_landmarks(image, item.bbox_uv, profile)
+    if landmarks is None:
+        return
+    item.point_uv, item.handle_uv = landmarks
+    if item.label.casefold() in {"cutlery", "utensil"}:
+        item.label = "spoon"
+
+
+def _category(label: str) -> str:
+    word = label.casefold().split()[-1]
+    return {"mug": "cup", "teaspoon": "spoon", "tablespoon": "spoon",
+            "dish": "plate", "saucer": "plate"}.get(word, word)
+
+
+def _coverage(a: Box, b: Box) -> float:
+    area = max(0., min(a[2], b[2])-max(a[0], b[0])) * max(0., min(a[3], b[3])-max(a[1], b[1]))
+    return area / min((a[2]-a[0])*(a[3]-a[1]), (b[2]-b[0])*(b[3]-b[1]))
+
+
+def _within_crop(box: Box, parent: Box) -> Box:
+    return tuple(parent[i%2]+v*(parent[2+i%2]-parent[i%2]) for i, v in enumerate(box))
+
+
+def _instance_rows(raw: list, limit: int) -> list[tuple[str, Box]]:
+    result = []
+    for row in raw:
+        if not isinstance(row, list) or len(row) != 5 or not isinstance(row[0], str) or not row[0].strip():
+            continue
+        label, box = row[0].strip()[:80], _read_box(row[1:])
+        if box is not None and not any(_category(name) == _category(label) and
+                                      max(abs(a-b) for a, b in zip(previous, box)) <= .025 and
+                                      _coverage(previous, box) >= .90 for name, previous in result):
+            result.append((label, box))
+            if len(result) == limit:
+                break
+    return result
+
+
+def _inspect_dishes(image: Image.Image, objects: list[SceneObject], profile: Profile) -> None:
+    dishes = [item for item in objects if _category(item.label) in {"plate", "bowl", "platter"}
+              and min((item.bbox_uv[2]-item.bbox_uv[0])*image.width,
+                      (item.bbox_uv[3]-item.bbox_uv[1])*image.height) >= 24]
+    if not dishes:
+        return
+    # Keep the exact padded rectangle of each photo for mapping panel coordinates back to the source.
+    panel = Image.new("RGB", (520, 325*len(dishes)), (54, 54, 54))
+    draw = ImageDraw.Draw(panel)
+    font = ImageFont.load_default(size=22)
+    tiles = []
+    for rank, dish in enumerate(dishes):
+        bounds = _crop_bounds(image, dish.bbox_uv)
+        sample = image.crop(bounds)
+        sample.thumbnail((520, 295))
+        x, y = (520-sample.width)//2, 325*rank+30
+        panel.paste(sample, (x, y))
+        draw.text((10, 325*rank), f"DISH {rank+1}", font=font, fill="white")
+        tiles.append((x, y, x+sample.width, y+sample.height))
+    prompt = (
+        "Each numbered photograph is a close-up of one dish from the same tabletop scene. Inspect each dish "
+        "individually. Identify any clearly visible and recognisable objects resting in that dish, including "
+        "pastries, bread, fruit, a utensil, a cup, even if partly cropped. Exclude background objects outside "
+        'the dish and the dish itself. Reply only JSON {"contents":[[dish_number,"object noun",left,top,right,bottom]]}, '
+        "at most 2 contents per dish, no rows for empty dishes. Use 0–1000 coordinates across the ENTIRE composite "
+        "image, from its top-left to bottom-right corner. Each box must only include the visible subject inside "
+        "the panel with that dish number."
+    )
+    try:
+        response = query_image(panel, prompt, profile, timeout=15)
+    except LocalizationError:
+        return
+    rows = response.get("contents") if isinstance(response, dict) else None
+    if not isinstance(rows, list):
+        return
+    for row in rows[:2*len(dishes)]:
+        if (not isinstance(row, list) or len(row) != 6 or type(row[0]) is not int
+                or not 1 <= row[0] <= len(dishes) or not isinstance(row[1], str)):
+            continue
+        label = " ".join(row[1].split())[:40]
+        candidate = _read_box(row[2:])
+        if not label or candidate is None or _category(label) in {"plate", "bowl", "platter", "table", "surface"}:
+            continue
+        dish, tile = dishes[row[0]-1], tiles[row[0]-1]
+        pixels = tuple(v*n for v, n in zip(candidate, panel.size*2))
+        ox, oy, xmax, ymax = tile
+        if not (ox <= (pixels[0]+pixels[2])/2 <= xmax and oy <= (pixels[1]+pixels[3])/2 <= ymax):
+            continue
+        crop_box = tuple(max(0., min(1., (v-tile[i%2])/(tile[2+i%2]-tile[i%2]))) for i, v in enumerate(pixels))
+        box = _within_crop(crop_box, dish.bbox_uv)
+        matches = [item for item in objects if _category(item.label) == _category(label)
+                   and _coverage(box, item.bbox_uv) >= .65]
+        if matches:
+            if len(matches) == 1:
+                item = matches[0]
+                l, t, r, b = item.bbox_uv
+                px, py = item.point_uv or ((l+r)/2, b-.05*(b-t))
+                l, t, r, b = dish.bbox_uv
+                if l <= px <= r and t <= py <= b and item.support_id in (None, "base"):
+                    item.support_id = dish.id
+            continue
+        if len(objects) >= 6:
+            continue
+        # Confirm a new subject on its own dish at native resolution before allocating geometry.
+        crop = image.crop(_crop_bounds(image, dish.bbox_uv))
+        confirm = (f"Find the visible {label} in this crop. Return a tight box around the {label} itself excluding "
+                   f"plate/table in 0-1000 coordinates. If there are several, return each clearly separable one. "
+                   f'JSON {{"items":[["{label}",left,top,right,bottom]]}}; empty if absent.')
+        try:
+            checked = query_image(crop, confirm, profile, timeout=12)
+        except LocalizationError:
+            return
+        candidates = checked.get("items") if isinstance(checked, dict) else None
+        if not isinstance(candidates, list):
+            continue
+        for candidate in candidates[:2]:
+            if (not isinstance(candidate, list) or len(candidate) != 5 or not isinstance(candidate[0], str)
+                    or candidate[0].casefold() != label.casefold() or (local := _read_box(candidate[1:])) is None):
+                continue
+            verified = _within_crop(local, dish.bbox_uv)
+            if _coverage(box, verified) < .65 or len(objects) >= 6:
+                continue
+            if any(_category(old.label) == _category(label) and _coverage(verified, old.bbox_uv) > .65 for old in objects):
+                continue
+            item = SceneObject(id=f"object-{len(objects)+1}", label=label, source="observed",
+                               bbox_uv=verified, support_id=dish.id)
+            _inspect_spoon(image, item, profile)
+            objects.append(item)
+
+
 def _fruit_detail(image: Image.Image, box: Box, label: str, profile: Profile) -> str:
     name = label.casefold()
     if name not in ("fruit", "apple", "pear"):
         return label
-    x0, y0, x1, y1 = (round(v*n) for v, n in zip(box, image.size*2))
+    x0, y0, x1, y1 = _crop_bounds(image, box)
     if min(x1-x0, y1-y0) < 20:
         return label
     prompt = (
@@ -222,15 +407,26 @@ def plan_local_scene(image: Image.Image, profile: Profile, supplement: str = "",
     objects = []
     limit = 1 if kind == "object" else 4
     if kind != "uncertain":
-        for row in result["items"][:limit]:
-            if not isinstance(row, list) or len(row) != 5 or not isinstance(row[0], str) or not row[0].strip():
-                continue
-            box = _coordinates(row[1:], 4)
-            if box and box[0] < box[2] and box[1] < box[3]:
-                label = _fruit_detail(image, box, row[0].strip()[:80], profile)
-                objects.append(SceneObject(id=f"object-{len(objects)+1}", label=label,
-                                           source="observed", bbox_uv=box,
-                                           support_id="base" if surfaces else None))
+        rows = _instance_rows(result["items"], limit)
+        if kind == "tabletop" and len(result["items"]) >= limit and len(rows) < limit:
+            # A model can repeat the exact same detection until it exhausts its list.
+            inventory_prompt = "\n".join((_LOCAL_CONTEXT, _RECHECK, _LOCAL_FORMAT))
+            try:
+                reviewed = query_image(image, f"{inventory_prompt}\nInput settings: {instructions}", profile, timeout=15)
+            except LocalizationError:
+                reviewed = None
+            extra = reviewed.get("items") if isinstance(reviewed, dict) else None
+            if isinstance(extra, list):
+                merged = list(result["items"]) + extra
+                rows = _instance_rows(merged, 6)
+        for name, box in rows:
+            label = _fruit_detail(image, box, name, profile)
+            item = SceneObject(id=f"object-{len(objects)+1}", label=label, source="observed", bbox_uv=box,
+                               support_id="base" if surfaces else None)
+            _inspect_spoon(image, item, profile)
+            objects.append(item)
+    if kind == "tabletop":
+        _inspect_dishes(image, objects, profile)
     if not objects and kind in ("object", "tabletop"):
         raise PlanningError("本地模型未能定位主要物体。请换一张主体轮廓更清楚的照片，或导入规划 JSON。")
     if kind == "outdoor" and not surfaces:

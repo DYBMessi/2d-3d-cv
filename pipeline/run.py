@@ -73,7 +73,7 @@ class Pipeline:
         localized = perf_counter()
         depth = self.depth.predict(image, focal_35mm)
         estimated = perf_counter()
-        result = self._extract(image, depth, target, directory)
+        result = self._extract(image, depth, target, directory, inspect_spoon=True)
         result.timing.update({
             "localization_s": localized - start,
             "depth_s": estimated - localized,
@@ -121,10 +121,41 @@ class Pipeline:
             return mask, "sam2", elapsed
         return target_region(depth, target), "depth", elapsed
 
+    def refine_spoon_mask(self, image, depth, target, mask, landmarks=None):
+        """Retry a fragmented automatic selection with verified points on each end of the utensil."""
+        from .spoon_asset import is_spoon, supports_spoon_mask
+
+        if self.masker is None or target.box is None or not is_spoon(target.label) or supports_spoon_mask(mask):
+            return None
+        if landmarks is None:
+            from .scene_plan import spoon_landmarks
+            landmarks = spoon_landmarks(image, target.box, self.profile)
+        if not landmarks:
+            return None
+        head, tip = landmarks
+        focused = Target(target.label, head, target.box)
+        candidate = self.masker.mask(image, focused, mask.shape, points=((*tip, 1),)) & depth.valid
+        if not supports_spoon_mask(candidate, head, tip):
+            return None
+        # A point on a neighboring plate can yield a perfectly good outline for a different object.
+        h, w = mask.shape
+        span = np.linalg.norm((np.asarray(head) - tip) * [w, h])
+        radius = max(2, int(.025 * span))
+        for u, v in landmarks:
+            x, y = round(u*(w-1)), round(v*(h-1))
+            if not candidate[max(0, y-radius):y+radius+1, max(0, x-radius):x+radius+1].any():
+                return None
+        return candidate
+
     def _extract(self, image: Image.Image, depth: DepthMap, target: Target, directory: Path, *,
-                 points: tuple[tuple[float, float, int], ...] = ()) -> Result:
+                 points: tuple[tuple[float, float, int], ...] = (), inspect_spoon: bool = False) -> Result:
         estimated = perf_counter()
         region, region_method, segmentation_s = self._mask(image, depth, target, points)
+        if inspect_spoon and self.masker is not None:
+            refined = self.refine_spoon_mask(image, depth, target, region)
+            if refined is not None:
+                region, region_method = refined, "sam2-spoon"
+            segmentation_s = perf_counter() - estimated
         if not region.any():
             raise ValueError("目标区域没有有效深度，请尝试其他照片或目标。")
         cloud = build_cloud(depth, region, self.profile.max_points, self.context_depth_ratio)

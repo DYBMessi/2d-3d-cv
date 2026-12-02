@@ -179,6 +179,33 @@ def _dish_mesh(center, radius, height, color, footprint=None):
     return paint(mesh, color)
 
 
+def dish_clearance(dish, underside):
+    # Heights of the exported dish's upward triangles at the spoon's actual XZ
+    # coordinates. Checking the outer rim as well as the seat avoids penetration
+    # while allowing a spoon to touch a saucer below its highest edge.
+    lower, upper = dish.mesh.bounds
+    inside = np.all((underside[:, [0, 2]] >= lower[[0, 2]]) &
+                    (underside[:, [0, 2]] <= upper[[0, 2]]), axis=1)
+    if not np.any(inside):
+        return np.inf
+    triangles = dish.mesh.triangles[dish.mesh.face_normals[:, 1] > .01]
+    a, b, c = triangles.transpose(1, 0, 2)
+    ab, ac = b-a, c-a
+    determinant = ab[:, 0]*ac[:, 2] - ab[:, 2]*ac[:, 0]
+    samples = underside[inside]
+    gap = np.inf
+    for start in range(0, len(samples), 160):
+        points = samples[start:start+160]
+        x = points[:, None, 0] - a[:, 0]
+        z = points[:, None, 2] - a[:, 2]
+        u = (x*ac[:, 2] - z*ac[:, 0])/determinant
+        v = (z*ab[:, 0] - x*ab[:, 2])/determinant
+        contact = (u >= 0.) & (v >= 0.) & (u+v <= 1.)
+        heights = np.where(contact, a[:, 1]+u*ab[:, 1]+v*ac[:, 1], -np.inf)
+        gap = min(gap, np.min(points[:, 1] - heights.max(axis=1)))
+    return gap
+
+
 def fit_plate_asset(camera, mask, height, scene_distance, measurement, color, *, box=None,
                     nonround=False) -> PlateAsset | None:
     """Fit a round rim, or backproject the visible outline of a convex nonround dish."""

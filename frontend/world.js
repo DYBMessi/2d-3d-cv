@@ -6,6 +6,9 @@ export function mount(root) {
     const message = root.querySelector("[data-world-message]");
     const objectPicker = root.querySelector("[data-world-object-picker]");
     const objectChoice = root.querySelector("[data-world-object]");
+    const referenceView = root.querySelector("[data-world-reference]");
+    const detailButton = root.querySelector("[data-world-camera=detail]");
+    let photograph, selectedObject;
     let renderer, scene, camera, model, metadata;
     let loadSequence = 0;
     let pointer;
@@ -217,6 +220,16 @@ export function mount(root) {
         camera.quaternion.copy(startRotation);
         pitch = 0;
         if (orbitCenter) {
+            if (name === "detail" && selectedObject?.bounds) {
+                const [min, max] = selectedObject.bounds.map(p => new THREE.Vector3().fromArray(p));
+                const radius = .5 * min.distanceTo(max);
+                const p = camera.projectionMatrix.elements;
+                const distance = radius * (1 + Math.max(p[0]/Math.max(.1, .88-Math.abs(p[8])),
+                                                        p[5]/Math.max(.1, .88-Math.abs(p[9]))));
+                const towardCamera = camera.position.clone().sub(orbitCenter).normalize();
+                camera.position.copy(orbitCenter).addScaledVector(towardCamera, Math.max(camera.near*3, distance));
+                camera.lookAt(orbitCenter);
+            }
             const angle = { left: -Math.PI/2, right: Math.PI/2, flank: Math.PI }[name];
             if (angle) orbit(angle, 0);
             host.dataset.pose = name;
@@ -245,15 +258,38 @@ export function mount(root) {
         });
     }
 
+    function showReference() {
+        referenceView.hidden = true;
+        const box = metadata?.scene_plan?.objects?.find(item => item.id === selectedObject?.id)?.bbox_uv;
+        if (!photograph?.naturalWidth || !Array.isArray(box) || box.length !== 4 || !box.every(Number.isFinite)) return;
+        const [w, h] = [photograph.naturalWidth, photograph.naturalHeight];
+        const [x0,y0,x1,y1] = box.map((v,i) => THREE.MathUtils.clamp(v,0,1) * (i%2 ? h : w));
+        if (x1 <= x0 || y1 <= y0) return;
+        const pad = .045 * Math.max(x1-x0, y1-y0);
+        const x = Math.max(0, x0-pad), y = Math.max(0, y0-pad);
+        const width = Math.min(w,x1+pad)-x, height = Math.min(h,y1+pad)-y;
+        const canvas = referenceView.querySelector("canvas");
+        const scale = Math.min(280/width, 150/height);
+        canvas.width = Math.max(1, Math.round(width*scale));
+        canvas.height = Math.max(1, Math.round(height*scale));
+        canvas.getContext("2d").drawImage(photograph, x,y,width,height, 0,0,canvas.width,canvas.height);
+        referenceView.hidden = false;
+    }
+
     function showObjects() {
         if (!metadata) return;
         const id = objectChoice.value;
         const objects = metadata.objects || [];
         const target = objects.find(item => item.id === id) ?? (metadata.scene_type === "object" ? objects[0] : undefined);
+        selectedObject = target;
+        detailButton.hidden = !target?.bounds;
+        showReference();
         orbitCenter = target ? new THREE.Vector3().fromArray(target.center) : undefined;
         model.traverse(node => {
-            const name = node.userData.name;
-            if (name?.startsWith("object ")) node.visible = !id || name === `object ${id}`;
+            if (!node.isMesh) return;
+            let owner = node;
+            while (owner && !owner.userData.name?.startsWith("object ")) owner = owner.parent;
+            node.visible = !id || owner?.userData.name === `object ${id}`;
         });
         root.querySelectorAll("[data-world-camera=front], [data-world-camera=back]").forEach(button => {
             button.hidden = Boolean(orbitCenter);
@@ -268,10 +304,12 @@ export function mount(root) {
     }
 
     async function receive(event) {
-        const {asset, status} = event.detail;
+        const {asset, status, reference} = event.detail;
         const url = asset?.url;
         const id = ++loadSequence;
         host.dataset.ready = "false";
+        photograph = selectedObject = undefined;
+        referenceView.hidden = detailButton.hidden = true;
         if (!url) {
             if (model) { scene.remove(model); dispose(model); }
             model = metadata = orbitCenter = undefined;
@@ -306,8 +344,15 @@ export function mount(root) {
             if (model) { scene.remove(model); dispose(model); }
             model = gltf.scene;
             metadata = candidate;
+            if (reference?.url) {
+                const photo = new Image();
+                photo.onload = () => {
+                    if (id === loadSequence) { photograph = photo; showReference(); }
+                };
+                photo.src = reference.url;
+            }
             const objects = metadata.objects || [];
-            objectPicker.hidden = objects.length < 2;
+            objectPicker.hidden = !objects.length || (objects.length === 1 && metadata.scene_type === "object");
             const ordered = [...objects].sort((a,b) => a.box_uv[0]+a.box_uv[2]-b.box_uv[0]-b.box_uv[2]);
             objectChoice.replaceChildren(new Option("全部物体", ""), ...ordered.map((item, i) =>
                 new Option(`${i+1}. ${item.label}${item.inferred_pixels ? "（补全遮挡）" : ""}`, item.id)));

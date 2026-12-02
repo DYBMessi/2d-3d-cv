@@ -1,0 +1,2751 @@
+{
+  "title": "Visible geometry of an individual spoon, recovered alone and within a scene",
+  "previous_git_commit": "ac1b5dfe39b8cef76e596c035cc27f1aeac4e103",
+  "configurations": {
+    "before": {
+      "profile": "gpu16",
+      "version": "before"
+    },
+    "final": {
+      "profile": "gpu16",
+      "version": "after"
+    },
+    "main-before": {
+      "profile": "lab96",
+      "version": "before"
+    },
+    "main-final": {
+      "profile": "lab96",
+      "version": "after"
+    }
+  },
+  "gates": {
+    "source_silhouette_iou_min": 0.6,
+    "handle_recall_min": 0.6,
+    "bowl_width_over_shaft_min": 1.5,
+    "visible_bowl_relief_over_chord_min": 0.025,
+    "connected_area_min": 0.98,
+    "require_watertight_body": true
+  },
+  "capture": "Chromium fresh uploads to the local Gradio app. Target: complete the selected object and download its sampled PLY; compare against the exact companion GLB. Scene: independently upload the same photograph and export a full GLB. Both configurations use the default local scene planner and photo-based assets. Browser runtime timings include captures and simultaneous jobs and are excluded.",
+  "method": "Project only the chosen mesh into the source camera at 512-pixel longest dimension. A hand trace or COCO instance annotation supplies the visible outline. Handle recall uses reference pixels past 42% of the spoon span, starting at the annotated bowl center toward the handle. Raycast three cross sections through the bowl to measure signed center relief relative to chord length. Compare bowl width with three shaft sections. Inspect connectivity by surface area and watertightness. These measurements describe the visible upper surface and give no backside ground truth.",
+  "sampling": "Three diagnostic images, two further challenge images used for investigating failures, and two final holdouts. Before evaluating the final holdouts, their input bytes, outlines, bowl/handle points and prompts were sealed (canonical manifest SHA-256 ffbd449821fefb900c295527cf9f934de6c8ccacc7e6c4a8c7563d95f0bb853e). Inputs were selected deliberately for utensil diversity. Each photo receives one result per workflow and profile.",
+  "photo_base": "https://s3.amazonaws.com/images.cocodataset.org/val2017/",
+  "cases": {
+    "coffee": {
+      "prompt": "请选择盘子右侧的银色小勺。",
+      "split": "diagnostic",
+      "reference_polygons": [
+        [
+          [
+            1280,
+            550
+          ],
+          [
+            1280,
+            594
+          ],
+          [
+            1200,
+            620
+          ],
+          [
+            1100,
+            656
+          ],
+          [
+            1008,
+            678
+          ],
+          [
+            960,
+            682
+          ],
+          [
+            942,
+            684
+          ],
+          [
+            940,
+            700
+          ],
+          [
+            922,
+            726
+          ],
+          [
+            896,
+            750
+          ],
+          [
+            866,
+            770
+          ],
+          [
+            834,
+            786
+          ],
+          [
+            800,
+            794
+          ],
+          [
+            762,
+            798
+          ],
+          [
+            724,
+            792
+          ],
+          [
+            700,
+            780
+          ],
+          [
+            688,
+            766
+          ],
+          [
+            686,
+            746
+          ],
+          [
+            692,
+            726
+          ],
+          [
+            708,
+            702
+          ],
+          [
+            728,
+            680
+          ],
+          [
+            762,
+            656
+          ],
+          [
+            798,
+            638
+          ],
+          [
+            834,
+            628
+          ],
+          [
+            874,
+            626
+          ],
+          [
+            898,
+            632
+          ],
+          [
+            922,
+            646
+          ],
+          [
+            946,
+            658
+          ],
+          [
+            970,
+            660
+          ],
+          [
+            1012,
+            654
+          ],
+          [
+            1072,
+            636
+          ],
+          [
+            1128,
+            612
+          ],
+          [
+            1210,
+            578
+          ]
+        ]
+      ],
+      "reference_note": "Manual outline of visible metal at half resolution, including the cropped handle; traced before viewing the new reconstruction.",
+      "bowl_uv": [
+        0.625,
+        0.8300117233294255
+      ],
+      "handle_uv": [
+        0.9296875,
+        0.7033997655334114
+      ],
+      "license": "CC0 1.0",
+      "sha256": "8425d4f300a31a61670f66ddd9fa91e5d9cb028cce72fc38cc9a92e371c32667",
+      "size": [
+        1280,
+        853
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Coffee-cup-mug-spoon_(23957007159).jpg",
+      "local_photo": "assets/examples/coffee-and-spoon.jpg",
+      "measurements": {
+        "before": {
+          "target": {
+            "pass": false,
+            "id": "target",
+            "label": "银色小勺",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.5472,
+            "handle_recall": 0.0,
+            "bowl_width_over_shaft": 11.7201,
+            "visible_bowl_relief_over_chord": -0.0076,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "ad261a5cdc8ef62046c2501ad933b9e839e68fa6093c105716cfce71f76da166",
+            "ply_sha256": "387fd3e3e26e2ac7b53b8d53c76e816c9add9583501150da24e7e7c18a34f1c4",
+            "points": 45000
+          },
+          "scene": {
+            "pass": false,
+            "id": "object-3",
+            "label": "spoon",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.4929,
+            "handle_recall": 0.0,
+            "bowl_width_over_shaft": 12.3469,
+            "visible_bowl_relief_over_chord": -0.0117,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "f85f780f5c3fec14ed9438f81b2dc5710388133805c40639b605d588123244a5"
+          }
+        },
+        "final": {
+          "target": {
+            "pass": true,
+            "id": "target",
+            "label": "银色小勺",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.9074,
+            "handle_recall": 0.9962,
+            "bowl_width_over_shaft": 4.5585,
+            "visible_bowl_relief_over_chord": 0.1487,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "69fcedaf2be8da35314e0379a9ceec82692da60ee4a3f0f227b1fc69ed67ebdd",
+            "ply_sha256": "cfecaa6177ac0471b7c2669b4298bc23c68d7927303e7e0a4f500f0b426bb168",
+            "points": 45000
+          },
+          "scene": {
+            "pass": true,
+            "id": "object-3",
+            "label": "spoon",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.9247,
+            "handle_recall": 0.9877,
+            "bowl_width_over_shaft": 4.9309,
+            "visible_bowl_relief_over_chord": 0.1577,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "bf1bb15bb9b2f22f999bcaca14767e70592756bd0af87189401287a3084af0d4"
+          }
+        },
+        "main-before": {
+          "target": {
+            "pass": false,
+            "id": "target",
+            "label": "银色小勺",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.5655,
+            "handle_recall": 0.2366,
+            "bowl_width_over_shaft": 7.2153,
+            "visible_bowl_relief_over_chord": -0.0187,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "307e30fe503e046670df243865a68508fe54ba2ee11adb5d160c38b7a452c11c",
+            "ply_sha256": "50bcd0aa362b462c98ddd0bcb54be26f149a714a8f17d536eb2aea2e7b488b41",
+            "points": 60000
+          },
+          "scene": {
+            "pass": false,
+            "id": "object-4",
+            "label": "spoon",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.4974,
+            "handle_recall": 0.2419,
+            "bowl_width_over_shaft": 7.4402,
+            "visible_bowl_relief_over_chord": -0.0147,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "4eb69ae1a139ce5c00be4465dbaa02d07f2c20b128669f49b229e24dd489270a"
+          }
+        },
+        "main-final": {
+          "target": {
+            "pass": true,
+            "id": "target",
+            "label": "银色小勺",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.9246,
+            "handle_recall": 0.9962,
+            "bowl_width_over_shaft": 4.8288,
+            "visible_bowl_relief_over_chord": 0.1547,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "a78f127b4670c67c5a4d9cbd0cbe53406290aec536cd656543f22749c201f40e",
+            "ply_sha256": "8250da6a9e6011ecaefaf5fde409d9b92fee826e5f2f6dfe15f749ec35158fb9",
+            "points": 60000
+          },
+          "scene": {
+            "pass": true,
+            "id": "object-4",
+            "label": "spoon",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.9303,
+            "handle_recall": 0.9846,
+            "bowl_width_over_shaft": 5.0139,
+            "visible_bowl_relief_over_chord": 0.1627,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "30a60faefa8e6e6650668127aabde2e0872ee0dd8894c88cff5dbb4b543a5def"
+          }
+        }
+      }
+    },
+    "mat": {
+      "split": "diagnostic",
+      "prompt": "请选择竹垫上横放的金属勺子。",
+      "coco_id": 129113,
+      "annotation_id": 1529722,
+      "reference_polygons": [
+        [
+          [
+            35.6,
+            218.97
+          ],
+          [
+            71.19,
+            226.52
+          ],
+          [
+            181.21,
+            212.49
+          ],
+          [
+            250.25,
+            211.42
+          ],
+          [
+            373.21,
+            227.6
+          ],
+          [
+            407.73,
+            258.88
+          ],
+          [
+            431.46,
+            292.31
+          ],
+          [
+            488.63,
+            309.57
+          ],
+          [
+            557.66,
+            292.31
+          ],
+          [
+            611.6,
+            230.83
+          ],
+          [
+            598.65,
+            199.55
+          ],
+          [
+            554.43,
+            175.82
+          ],
+          [
+            514.52,
+            166.11
+          ],
+          [
+            465.98,
+            174.74
+          ],
+          [
+            428.22,
+            195.24
+          ],
+          [
+            395.87,
+            215.73
+          ],
+          [
+            61.48,
+            151.01
+          ],
+          [
+            38.83,
+            156.4
+          ],
+          [
+            25.89,
+            171.51
+          ],
+          [
+            22.65,
+            195.24
+          ],
+          [
+            36.67,
+            213.57
+          ]
+        ]
+      ],
+      "bowl_uv": [
+        0.77,
+        0.48
+      ],
+      "handle_uv": [
+        0.15,
+        0.43
+      ],
+      "source": "http://farm5.staticflickr.com/4100/4892593807_a2859652de_z.jpg",
+      "license": "http://creativecommons.org/licenses/by/2.0/",
+      "sha256": "7afcf3b9fe07b838a808faf6cf1ba83e1527ad4e63fa79173f8a339bc3114d0d",
+      "size": [
+        640,
+        480
+      ],
+      "measurements": {
+        "before": {
+          "target": {
+            "pass": false,
+            "id": "target",
+            "label": "金属勺子",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.539,
+            "handle_recall": 0.5808,
+            "bowl_width_over_shaft": 3.9119,
+            "visible_bowl_relief_over_chord": -0.038,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "eb5c9aa58f6028d2554657718aee3d015d40a72ce9fbb80abb74d9a9ef7c485c",
+            "ply_sha256": "12a527ca6812b848844ce322bbf2e0516943d2375b67285a4e2360517af49aab",
+            "points": 45000
+          },
+          "scene": {
+            "pass": false,
+            "id": "object-1",
+            "label": "spoon",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.6058,
+            "handle_recall": 0.6544,
+            "bowl_width_over_shaft": 5.5885,
+            "visible_bowl_relief_over_chord": -0.0123,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "7475b4e92f1d22f1e71e135e02429bd00afc27f14eaeb2486e773600269e67cd"
+          }
+        },
+        "final": {
+          "target": {
+            "pass": true,
+            "id": "target",
+            "label": "金属勺子",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.8723,
+            "handle_recall": 0.9557,
+            "bowl_width_over_shaft": 5.8145,
+            "visible_bowl_relief_over_chord": 0.1493,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "143d6ff73ae5ed6e19e62351fed0d358479547e734e66daf08dc489b0b5453c6",
+            "ply_sha256": "36396696b1f50dba64899d37c7d9cc5edebe1f18e7ca9154992b56cdb660f59c",
+            "points": 45000
+          },
+          "scene": {
+            "pass": true,
+            "id": "object-1",
+            "label": "spoon",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.8393,
+            "handle_recall": 0.955,
+            "bowl_width_over_shaft": 5.3286,
+            "visible_bowl_relief_over_chord": 0.148,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "54140baac4392630b61efa525f08f5722e7ab761f512243c736d566e0b59b109"
+          }
+        },
+        "main-before": {
+          "target": {
+            "pass": false,
+            "id": "target",
+            "label": "金属勺子",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.3643,
+            "handle_recall": 0.1058,
+            "bowl_width_over_shaft": 5.8379,
+            "visible_bowl_relief_over_chord": -0.01,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "a970290adb508042a9115c86e252482b3d1383b0bf510feea23a597c2124ff19",
+            "ply_sha256": "711bf76682322399e10a3c14410b1e27f0596584b624899c67bdc52497d4e362",
+            "points": 60000
+          },
+          "scene": {
+            "pass": false,
+            "id": "object-1",
+            "label": "spoon",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.3691,
+            "handle_recall": 0.0882,
+            "bowl_width_over_shaft": 5.8612,
+            "visible_bowl_relief_over_chord": -0.0208,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "3794a6db6046976971ad32e8c92730de18539fa2187c432144c688894f92fe39"
+          }
+        },
+        "main-final": {
+          "target": {
+            "pass": true,
+            "id": "target",
+            "label": "金属勺子",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.871,
+            "handle_recall": 0.9536,
+            "bowl_width_over_shaft": 5.8919,
+            "visible_bowl_relief_over_chord": 0.1539,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "b33d8848f635aa096f7820825fe96399b05b3ed7c1487424beb2932a708b9bb6",
+            "ply_sha256": "899d5a13b20dce08006e10413eec648d299ad30e3a8a141580228840ed1ab27f",
+            "points": 60000
+          },
+          "scene": {
+            "pass": true,
+            "id": "object-1",
+            "label": "spoon",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.872,
+            "handle_recall": 0.9536,
+            "bowl_width_over_shaft": 5.8919,
+            "visible_bowl_relief_over_chord": 0.154,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "12d36a2b3c7373fcd549bc02586657c688616d4f70c60e952766aa43ffedfe80"
+          }
+        }
+      }
+    },
+    "carrots": {
+      "split": "diagnostic",
+      "prompt": "请选择胡萝卜下面的小勺。",
+      "coco_id": 196009,
+      "annotation_id": 707948,
+      "reference_polygons": [
+        [
+          [
+            324.35,
+            347.21
+          ],
+          [
+            292.79,
+            321.09
+          ],
+          [
+            266.67,
+            320.0
+          ],
+          [
+            226.39,
+            324.35
+          ],
+          [
+            182.86,
+            351.56
+          ],
+          [
+            183.95,
+            368.98
+          ],
+          [
+            205.71,
+            387.48
+          ],
+          [
+            252.52,
+            396.19
+          ],
+          [
+            298.23,
+            395.1
+          ],
+          [
+            311.29,
+            391.84
+          ],
+          [
+            326.53,
+            363.54
+          ],
+          [
+            400.54,
+            360.27
+          ],
+          [
+            466.94,
+            364.63
+          ],
+          [
+            540.95,
+            373.33
+          ],
+          [
+            565.99,
+            363.54
+          ],
+          [
+            563.81,
+            359.18
+          ],
+          [
+            572.52,
+            348.3
+          ],
+          [
+            559.46,
+            334.15
+          ],
+          [
+            546.39,
+            326.53
+          ],
+          [
+            417.96,
+            337.41
+          ],
+          [
+            324.35,
+            343.95
+          ]
+        ]
+      ],
+      "bowl_uv": [
+        0.4,
+        0.72
+      ],
+      "handle_uv": [
+        0.8,
+        0.72
+      ],
+      "source": "http://farm3.staticflickr.com/2489/4455322387_e9d9235f79_z.jpg",
+      "license": "http://creativecommons.org/licenses/by-nc-nd/2.0/",
+      "sha256": "1ce40717e790580b664ceb944b9739502d1f6b36173f2ca7372df35d1030104a",
+      "size": [
+        640,
+        480
+      ],
+      "measurements": {
+        "before": {
+          "target": {
+            "pass": false,
+            "id": "target",
+            "label": "小勺",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.3032,
+            "handle_recall": 0.0758,
+            "bowl_width_over_shaft": 3.7547,
+            "visible_bowl_relief_over_chord": -0.3026,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "15a25b01debac679dc9731915d81f2a4e586e8fd22245b3eee6d4bf71fb3fd1c",
+            "ply_sha256": "51d7386e899a099e7111e4cf32d9e8cc3cca7f2d4f6ec8267e1305e3695ede43",
+            "points": 45000
+          },
+          "scene": {
+            "pass": false,
+            "id": "object-3",
+            "label": "spoon",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.1517,
+            "handle_recall": 0.0,
+            "bowl_width_over_shaft": 3.8075,
+            "visible_bowl_relief_over_chord": -0.2699,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "62a1a922ce2f32ad62f4c07419820cfde042baf081ffa050ec0d2fc43cbd520e"
+          }
+        },
+        "final": {
+          "target": {
+            "pass": true,
+            "id": "target",
+            "label": "小勺",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.8661,
+            "handle_recall": 0.8617,
+            "bowl_width_over_shaft": 4.6923,
+            "visible_bowl_relief_over_chord": 0.1485,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "ee8b635c6cf7f61eb4e37fd4260e31242a6a0e09194ad21ae60edb56ba6a20ed",
+            "ply_sha256": "c19b9e4c0cd06f00a83167f37c4d3521c305d4dbd2b401f1167883a8ea53aa13",
+            "points": 45000
+          },
+          "scene": {
+            "pass": true,
+            "id": "object-3",
+            "label": "spoon",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.8791,
+            "handle_recall": 0.8937,
+            "bowl_width_over_shaft": 4.3571,
+            "visible_bowl_relief_over_chord": 0.1513,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "e713038bbad912ba7a9e6aea48048a64e6cf69864f41de01486256ef48fc897b"
+          }
+        },
+        "main-before": {
+          "target": {
+            "pass": false,
+            "id": "target",
+            "label": "小勺",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.5821,
+            "handle_recall": 0.5812,
+            "bowl_width_over_shaft": 5.1087,
+            "visible_bowl_relief_over_chord": 0.0851,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "fc544d7dc0fd4de237a7b224f2fd8ff1008517572a4818820b4b90020d198ff2",
+            "ply_sha256": "08d05763b29e1cdb9f558e6a1e88c735145d545680966d372ffce879b58d5668",
+            "points": 60000
+          },
+          "scene": {
+            "pass": false,
+            "id": "object-3",
+            "label": "spoon",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.4141,
+            "handle_recall": 0.4188,
+            "bowl_width_over_shaft": 4.27,
+            "visible_bowl_relief_over_chord": 0.0853,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "986fb4af0574d60ee174cf74fd542ab656a05f0bd253449e9ac5d248f776162d"
+          }
+        },
+        "main-final": {
+          "target": {
+            "pass": true,
+            "id": "target",
+            "label": "小勺",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.8754,
+            "handle_recall": 0.8829,
+            "bowl_width_over_shaft": 4.6923,
+            "visible_bowl_relief_over_chord": 0.1541,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "9b3a07a9ebede93ac25f28477f288100fb0557a78f0a9ad39716bdf31ba10cbb",
+            "ply_sha256": "8cd5a6f0906f4dcc0ad76a24090b4f211d7cd9bd7d2859c633dc3cd88c11a78c",
+            "points": 60000
+          },
+          "scene": {
+            "pass": true,
+            "id": "object-3",
+            "label": "spoon",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.8737,
+            "handle_recall": 0.8841,
+            "bowl_width_over_shaft": 4.6923,
+            "visible_bowl_relief_over_chord": 0.1558,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "4a8e4af777cf604c67d8a6dd79163c54749d64e0c3085477ee6052071ce27c78"
+          }
+        }
+      }
+    },
+    "salad": {
+      "split": "challenge",
+      "prompt": "请选择青菜碗左边斜放的勺子。",
+      "coco_id": 335427,
+      "annotation_id": 703920,
+      "reference_polygons": [
+        [
+          [
+            241.64,
+            442.7
+          ],
+          [
+            220.09,
+            421.6
+          ],
+          [
+            199.34,
+            398.9
+          ],
+          [
+            183.75,
+            380.16
+          ],
+          [
+            177.19,
+            372.09
+          ],
+          [
+            157.22,
+            347.75
+          ],
+          [
+            154.9,
+            344.19
+          ],
+          [
+            134.38,
+            318.07
+          ],
+          [
+            117.97,
+            291.82
+          ],
+          [
+            112.09,
+            282.52
+          ],
+          [
+            107.58,
+            270.35
+          ],
+          [
+            107.58,
+            267.06
+          ],
+          [
+            112.36,
+            254.75
+          ],
+          [
+            114.83,
+            249.01
+          ],
+          [
+            116.74,
+            235.47
+          ],
+          [
+            111.68,
+            216.05
+          ],
+          [
+            111.68,
+            216.05
+          ],
+          [
+            104.98,
+            208.39
+          ],
+          [
+            96.36,
+            187.47
+          ],
+          [
+            89.8,
+            180.91
+          ],
+          [
+            74.07,
+            165.86
+          ],
+          [
+            57.93,
+            152.73
+          ],
+          [
+            46.99,
+            147.13
+          ],
+          [
+            25.39,
+            141.79
+          ],
+          [
+            14.58,
+            146.72
+          ],
+          [
+            5.69,
+            156.15
+          ],
+          [
+            5.01,
+            174.2
+          ],
+          [
+            4.74,
+            185.42
+          ],
+          [
+            5.56,
+            199.64
+          ],
+          [
+            10.07,
+            211.4
+          ],
+          [
+            16.5,
+            232.33
+          ],
+          [
+            23.75,
+            239.44
+          ],
+          [
+            28.26,
+            250.11
+          ],
+          [
+            38.52,
+            260.36
+          ],
+          [
+            38.52,
+            260.36
+          ],
+          [
+            56.29,
+            272.94
+          ],
+          [
+            56.29,
+            272.94
+          ],
+          [
+            74.62,
+            277.18
+          ],
+          [
+            88.57,
+            278.55
+          ],
+          [
+            97.18,
+            282.38
+          ],
+          [
+            106.35,
+            294.0
+          ],
+          [
+            119.48,
+            313.56
+          ],
+          [
+            126.04,
+            321.36
+          ],
+          [
+            138.35,
+            341.73
+          ],
+          [
+            143.54,
+            348.71
+          ],
+          [
+            156.67,
+            370.59
+          ],
+          [
+            160.23,
+            376.06
+          ],
+          [
+            179.65,
+            407.79
+          ],
+          [
+            192.37,
+            431.31
+          ],
+          [
+            199.89,
+            442.66
+          ]
+        ]
+      ],
+      "bowl_uv": [
+        0.09,
+        0.48
+      ],
+      "handle_uv": [
+        0.28,
+        0.83
+      ],
+      "source": "http://farm9.staticflickr.com/8328/8092393214_78629af5af_z.jpg",
+      "license": "http://creativecommons.org/licenses/by/2.0/",
+      "sha256": "ea30c8058f6f658dc75d14c252eb0ddaba2b2a796164756585d208b9669cb2fa",
+      "size": [
+        640,
+        448
+      ],
+      "measurements": {
+        "before": {
+          "target": {
+            "pass": false,
+            "id": "target",
+            "label": "勺子",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.186,
+            "handle_recall": 0.3965,
+            "bowl_width_over_shaft": 0.5694,
+            "visible_bowl_relief_over_chord": -0.1069,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 0.9998,
+            "glb_sha256": "91a25cee6e29a9964e3bc64b2481c66907365c96fa983955a1e60f5045b616d5",
+            "ply_sha256": "f8b96ad755e0ceb9323f8f2c2b60d88c019db67388b9cd84b414cb8bb7f5cd46",
+            "points": 45000
+          },
+          "scene": {
+            "pass": false,
+            "id": "object-3",
+            "label": "spoon",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.0947,
+            "handle_recall": 0.0,
+            "bowl_width_over_shaft": 0.0,
+            "visible_bowl_relief_over_chord": null,
+            "measurable_sections": 1,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "e1715c14d50ca9547ef30bee4302f4e85ff2208d1a5f3e8b32b7b6edc363d7fa"
+          }
+        },
+        "final": {
+          "target": {
+            "pass": false,
+            "id": "target",
+            "label": "勺子",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.186,
+            "handle_recall": 0.3965,
+            "bowl_width_over_shaft": 0.5694,
+            "visible_bowl_relief_over_chord": -0.1069,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 0.9998,
+            "glb_sha256": "f3a19f699fe5e82320f33b9fcd544a4128a347b5e77b9b2a73ad9e219d361585",
+            "ply_sha256": "f8b96ad755e0ceb9323f8f2c2b60d88c019db67388b9cd84b414cb8bb7f5cd46",
+            "points": 45000
+          },
+          "scene": {
+            "pass": true,
+            "id": "object-3",
+            "label": "spoon",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.9399,
+            "handle_recall": 0.9686,
+            "bowl_width_over_shaft": 7.3607,
+            "visible_bowl_relief_over_chord": 0.2022,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "8b0c918a5638c3536a11830863535c3b9105ce757f3f9f8f6d0df235347fefee"
+          }
+        },
+        "main-before": {
+          "target": {
+            "pass": false,
+            "id": "target",
+            "label": "勺子",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.2146,
+            "handle_recall": 0.0047,
+            "bowl_width_over_shaft": 1.3307,
+            "visible_bowl_relief_over_chord": -0.0926,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "c602c3adbe272b1295c4c3dd249e0e4e292aa6fc3ce5f9ff4931b91a809a9529",
+            "ply_sha256": "ae8f649c510832d6a249f2f1a953960696657dcaa67f79e96ac4744b312f58ca",
+            "points": 60000
+          },
+          "scene": {
+            "pass": false,
+            "id": "object-3",
+            "label": "spoon",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.2262,
+            "handle_recall": 0.0256,
+            "bowl_width_over_shaft": 1.3087,
+            "visible_bowl_relief_over_chord": -0.0667,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "af5850d61a7bb41de5b68d264c9479a27c84856afed8af3bc57cf6f33bdf8d65"
+          }
+        },
+        "main-final": {
+          "target": {
+            "pass": true,
+            "id": "target",
+            "label": "勺子",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.9442,
+            "handle_recall": 0.9715,
+            "bowl_width_over_shaft": 7.8289,
+            "visible_bowl_relief_over_chord": 0.2505,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "5d1a89c78c5d56e75f86c52b74b3e35c19708c8dedcf5351528c6af107d86178",
+            "ply_sha256": "012d518e4399824aa558492db08cc8a1e424d7907155ff0c533014b7b84b5d10",
+            "points": 60000
+          },
+          "scene": {
+            "pass": true,
+            "id": "object-3",
+            "label": "spoon",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.9448,
+            "handle_recall": 0.9715,
+            "bowl_width_over_shaft": 7.8289,
+            "visible_bowl_relief_over_chord": 0.2333,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "7ac7fc9db7cccb94750031bae0eda51f65e9e9f015289141deae8a31bb5cefc3"
+          }
+        }
+      }
+    },
+    "soup": {
+      "split": "challenge",
+      "prompt": "请选择汤里红色把手的勺子。",
+      "coco_id": 523175,
+      "annotation_id": 707551,
+      "reference_polygons": [
+        [
+          [
+            74.0,
+            244.44
+          ],
+          [
+            85.21,
+            227.64
+          ],
+          [
+            106.6,
+            211.85
+          ],
+          [
+            144.8,
+            199.63
+          ],
+          [
+            175.87,
+            195.55
+          ],
+          [
+            173.32,
+            200.13
+          ],
+          [
+            146.33,
+            204.72
+          ],
+          [
+            124.94,
+            222.54
+          ],
+          [
+            104.56,
+            269.91
+          ],
+          [
+            126.97,
+            296.39
+          ],
+          [
+            179.94,
+            290.28
+          ],
+          [
+            166.7,
+            299.96
+          ],
+          [
+            122.39,
+            309.13
+          ],
+          [
+            95.4,
+            305.56
+          ],
+          [
+            75.53,
+            286.72
+          ],
+          [
+            72.48,
+            277.04
+          ],
+          [
+            72.48,
+            249.54
+          ]
+        ],
+        [
+          [
+            195.15,
+            202.75
+          ],
+          [
+            208.16,
+            206.85
+          ],
+          [
+            218.52,
+            202.99
+          ],
+          [
+            237.55,
+            191.67
+          ],
+          [
+            300.91,
+            155.29
+          ],
+          [
+            317.05,
+            145.17
+          ],
+          [
+            318.98,
+            143.0
+          ],
+          [
+            325.25,
+            137.94
+          ],
+          [
+            380.17,
+            110.0
+          ],
+          [
+            399.93,
+            98.92
+          ],
+          [
+            430.04,
+            82.29
+          ],
+          [
+            452.69,
+            74.82
+          ],
+          [
+            469.8,
+            72.17
+          ],
+          [
+            473.65,
+            75.31
+          ],
+          [
+            473.41,
+            86.39
+          ],
+          [
+            468.59,
+            96.99
+          ],
+          [
+            466.91,
+            104.22
+          ],
+          [
+            421.13,
+            123.49
+          ],
+          [
+            386.2,
+            141.8
+          ],
+          [
+            371.74,
+            147.58
+          ],
+          [
+            366.68,
+            151.2
+          ],
+          [
+            343.31,
+            163.72
+          ],
+          [
+            331.99,
+            166.13
+          ],
+          [
+            315.37,
+            174.56
+          ],
+          [
+            310.07,
+            171.91
+          ],
+          [
+            299.95,
+            177.7
+          ],
+          [
+            277.78,
+            188.78
+          ],
+          [
+            266.94,
+            196.01
+          ],
+          [
+            263.09,
+            197.69
+          ],
+          [
+            250.32,
+            205.4
+          ],
+          [
+            223.82,
+            226.36
+          ],
+          [
+            219.96,
+            231.66
+          ],
+          [
+            215.15,
+            227.81
+          ],
+          [
+            210.57,
+            221.54
+          ],
+          [
+            200.69,
+            207.09
+          ]
+        ]
+      ],
+      "bowl_uv": [
+        0.286,
+        0.664
+      ],
+      "handle_uv": [
+        0.85,
+        0.28
+      ],
+      "source": "http://farm4.staticflickr.com/3031/3081811982_d37ea0f56a_z.jpg",
+      "license": "http://creativecommons.org/licenses/by-sa/2.0/",
+      "sha256": "9afa6e90c19eae8ba5efa9aef2e1a74d349552ab57753d7f69e42654118e578a",
+      "size": [
+        500,
+        375
+      ],
+      "bowl_marker_correction": {
+        "first_marker_uv": [
+          0.38,
+          0.62
+        ],
+        "corrected_marker_uv": [
+          0.286,
+          0.664
+        ],
+        "reason": "The thumbnail mark (190,232 in the 500×375 photo) lies at the carrot edge near the neck. Full-resolution inspection places the bowl center at (143,249). The soup occludes the actual interior. Scores measure the estimated geometry there, not the unknown interior of the real spoon. The outline and all thresholds are identical. The first marks and scores are retained below.",
+        "scores_with_first_marker": {
+          "before": {
+            "target": {
+              "pass": false,
+              "bowl_width_over_shaft": 0.7795,
+              "visible_bowl_relief_over_chord": null
+            },
+            "scene": {
+              "pass": false,
+              "bowl_width_over_shaft": 0.7317,
+              "visible_bowl_relief_over_chord": -0.2628
+            }
+          },
+          "final": {
+            "target": {
+              "pass": false,
+              "bowl_width_over_shaft": 1.4877,
+              "visible_bowl_relief_over_chord": -0.0
+            },
+            "scene": {
+              "pass": false,
+              "bowl_width_over_shaft": 1.5069,
+              "visible_bowl_relief_over_chord": -0.0
+            }
+          },
+          "main-before": {
+            "target": {
+              "pass": false,
+              "bowl_width_over_shaft": 0.5299,
+              "visible_bowl_relief_over_chord": -0.1941
+            },
+            "scene": {
+              "pass": false,
+              "bowl_width_over_shaft": 0.576,
+              "visible_bowl_relief_over_chord": -0.199
+            }
+          },
+          "main-final": {
+            "target": {
+              "pass": false,
+              "bowl_width_over_shaft": 1.3467,
+              "visible_bowl_relief_over_chord": 0.0508
+            },
+            "scene": {
+              "pass": false,
+              "bowl_width_over_shaft": 1.495,
+              "visible_bowl_relief_over_chord": 0.0493
+            }
+          }
+        }
+      },
+      "measurements": {
+        "before": {
+          "target": {
+            "pass": false,
+            "id": "target",
+            "label": "汤里红色把手的勺子",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.1978,
+            "handle_recall": 0.1266,
+            "bowl_width_over_shaft": 1.8519,
+            "visible_bowl_relief_over_chord": null,
+            "measurable_sections": 0,
+            "watertight_body": true,
+            "connected_area": 0.6563,
+            "glb_sha256": "7a398885c7521d2a6356c7ae044fe42f0b22b7f189cdc686b2ba3d3452763142",
+            "ply_sha256": "54de811e741d663e2eae98d9c2fffef801dce8087f10e2b60afb8cb4484a2cac",
+            "points": 45000
+          },
+          "scene": {
+            "pass": false,
+            "id": "object-2",
+            "label": "spoon",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.179,
+            "handle_recall": 0.1024,
+            "bowl_width_over_shaft": 1.8271,
+            "visible_bowl_relief_over_chord": null,
+            "measurable_sections": 0,
+            "watertight_body": true,
+            "connected_area": 0.647,
+            "glb_sha256": "2c0704c022d4e3d4abf74439ebf87102896a67680adbcb8251684f08420df01a"
+          }
+        },
+        "final": {
+          "target": {
+            "pass": true,
+            "id": "target",
+            "label": "汤里红色把手的勺子",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.6141,
+            "handle_recall": 0.9858,
+            "bowl_width_over_shaft": 4.886,
+            "visible_bowl_relief_over_chord": 0.1465,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "62ff10ad13f1b2cf84bc4fb57bab1c8b186021f57e6ea690bfd0efc0a2dabbdb",
+            "ply_sha256": "2869d84f95a8f71c7306d801dfe23602345b41cc5fd4d26a880c69b801dfb30e",
+            "points": 45000
+          },
+          "scene": {
+            "pass": true,
+            "id": "object-2",
+            "label": "spoon",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.6008,
+            "handle_recall": 0.9856,
+            "bowl_width_over_shaft": 4.8973,
+            "visible_bowl_relief_over_chord": 0.148,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "8c72fe9e29fdb041969f503c0047a0094b122c4e9bfa34997acde1e6495aff38"
+          }
+        },
+        "main-before": {
+          "target": {
+            "pass": false,
+            "id": "target",
+            "label": "红色把手的勺子",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.4921,
+            "handle_recall": 0.8858,
+            "bowl_width_over_shaft": 1.7755,
+            "visible_bowl_relief_over_chord": null,
+            "measurable_sections": 1,
+            "watertight_body": true,
+            "connected_area": 0.6238,
+            "glb_sha256": "1ebd92c96f85163eaf5708ef47986b14f18b51ec2fbd232af91fbe2518f4c219",
+            "ply_sha256": "be074a1d39e38f8265a9a35d20a3ca933e786ad4c90c18e4d71c9df50396d723",
+            "points": 60000
+          },
+          "scene": {
+            "pass": false,
+            "id": "object-2",
+            "label": "spoon",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.5129,
+            "handle_recall": 0.9216,
+            "bowl_width_over_shaft": 1.8201,
+            "visible_bowl_relief_over_chord": null,
+            "measurable_sections": 1,
+            "watertight_body": true,
+            "connected_area": 0.6224,
+            "glb_sha256": "b0b607fe0c6bcb499e93ef9fd688f0bc336a6fe8f2c5fdbe2ed52240c8dab94c"
+          }
+        },
+        "main-final": {
+          "target": {
+            "pass": true,
+            "id": "target",
+            "label": "红色把手的勺子",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.6067,
+            "handle_recall": 0.989,
+            "bowl_width_over_shaft": 4.6796,
+            "visible_bowl_relief_over_chord": 0.1486,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "03d690f672439cbac92d52c4024b8708569c25b5c11fe7b38562946767611996",
+            "ply_sha256": "bfdd121aeeedd5a158711e2b945199c20c6b9fbf00591ed5955dc43c3838d377",
+            "points": 60000
+          },
+          "scene": {
+            "pass": true,
+            "id": "object-2",
+            "label": "spoon",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.6103,
+            "handle_recall": 0.9882,
+            "bowl_width_over_shaft": 4.7646,
+            "visible_bowl_relief_over_chord": 0.146,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "2a670ce51ef096c2a3efe14f4fb7684f551694c9d3b159d0c02485d51cc7b35a"
+          }
+        }
+      }
+    },
+    "cake": {
+      "split": "holdout",
+      "coco_id": 182417,
+      "annotation_id": 703448,
+      "reference_polygons": [
+        [
+          [
+            345,
+            372
+          ],
+          [
+            347,
+            365
+          ],
+          [
+            355,
+            355
+          ],
+          [
+            373,
+            338
+          ],
+          [
+            397,
+            318
+          ],
+          [
+            422,
+            297
+          ],
+          [
+            445,
+            277
+          ],
+          [
+            458,
+            268
+          ],
+          [
+            457,
+            262
+          ],
+          [
+            452,
+            257
+          ],
+          [
+            452,
+            248
+          ],
+          [
+            455,
+            235
+          ],
+          [
+            462,
+            222
+          ],
+          [
+            475,
+            212
+          ],
+          [
+            491,
+            206
+          ],
+          [
+            506,
+            204
+          ],
+          [
+            518,
+            208
+          ],
+          [
+            524,
+            216
+          ],
+          [
+            525,
+            227
+          ],
+          [
+            520,
+            243
+          ],
+          [
+            512,
+            254
+          ],
+          [
+            501,
+            262
+          ],
+          [
+            491,
+            267
+          ],
+          [
+            478,
+            270
+          ],
+          [
+            467,
+            271
+          ],
+          [
+            455,
+            280
+          ],
+          [
+            433,
+            302
+          ],
+          [
+            418,
+            321
+          ],
+          [
+            398,
+            348
+          ],
+          [
+            384,
+            368
+          ],
+          [
+            374,
+            378
+          ],
+          [
+            361,
+            382
+          ],
+          [
+            351,
+            380
+          ]
+        ]
+      ],
+      "source": "http://farm3.staticflickr.com/2151/2100467664_2703dd9ff2_z.jpg",
+      "license": "http://creativecommons.org/licenses/by/2.0/",
+      "sha256": "688c4a3bf75a7dd19a9401d7f105f9675d50b2b1bc01a1355320878500e4d1fd",
+      "reference_note": "COCO 703448 jointly encloses stacked spoons. For an individual-asset check, the photo was traced before model evaluation to include the left-leaning handle and its upper bowl only.",
+      "bowl_uv": [
+        0.7671875,
+        0.49375
+      ],
+      "handle_uv": [
+        0.5640625,
+        0.7791666666666667
+      ],
+      "prompt": "请选择蛋糕右侧叠放的勺子中，勺柄向左下方伸出的那一只。",
+      "size": [
+        640,
+        480
+      ],
+      "measurements": {
+        "before": {
+          "target": {
+            "pass": false,
+            "id": "target",
+            "label": "勺柄向左下方伸出的勺子",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.381,
+            "handle_recall": 0.7353,
+            "bowl_width_over_shaft": 0.9501,
+            "visible_bowl_relief_over_chord": -0.0045,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 0.8187,
+            "glb_sha256": "4803bdbda5b5a8195921f374affd2ee726e5645089576f996946064d82e22af3",
+            "ply_sha256": "47b5733b4ca0540dc682af7a44f3711c5907c255d2760020d542173e111e4a92",
+            "points": 45000
+          },
+          "scene": {
+            "pass": false,
+            "id": "object-3",
+            "label": "spoon",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.417,
+            "handle_recall": 0.8586,
+            "bowl_width_over_shaft": 0.8421,
+            "visible_bowl_relief_over_chord": -0.0038,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 0.8463,
+            "glb_sha256": "7f8aab8ccd33503785bbe42fa6289fec52320190c0bef6512106771cdeeb441c"
+          }
+        },
+        "final": {
+          "target": {
+            "pass": false,
+            "id": "target",
+            "label": "勺柄向左下方伸出的勺子",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.381,
+            "handle_recall": 0.7353,
+            "bowl_width_over_shaft": 0.9501,
+            "visible_bowl_relief_over_chord": -0.0045,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 0.8187,
+            "glb_sha256": "cbdfc51411f6eec6f7b45bcec01090ad7fd9f9459f3bdf3dc0fb3eebaf94f480",
+            "ply_sha256": "47b5733b4ca0540dc682af7a44f3711c5907c255d2760020d542173e111e4a92",
+            "points": 45000
+          },
+          "scene": {
+            "pass": false,
+            "id": "object-3",
+            "label": "spoon",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.4111,
+            "handle_recall": 0.8532,
+            "bowl_width_over_shaft": 0.8321,
+            "visible_bowl_relief_over_chord": -0.0002,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 0.8464,
+            "glb_sha256": "7880e170091fb2ee7b3e5979960d68ca6a35ff3d44aae374fd42bca26d844c9c"
+          }
+        },
+        "main-before": {
+          "target": {
+            "pass": false,
+            "id": "target",
+            "label": "勺子",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.4134,
+            "handle_recall": 0.6421,
+            "bowl_width_over_shaft": 1.1969,
+            "visible_bowl_relief_over_chord": -0.0303,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "f6632f06d2f5d92c3ff43cd50e4922869332b7ab9c1f2e0893c5f840f80cb462",
+            "ply_sha256": "22e5e24089b5dabc24998bd410b097df1fd14a42b5e40318b4cfed7c95c0e7fc",
+            "points": 60000
+          },
+          "scene": {
+            "pass": false,
+            "id": "object-3",
+            "label": "spoon",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.3474,
+            "handle_recall": 0.3311,
+            "bowl_width_over_shaft": 1.3014,
+            "visible_bowl_relief_over_chord": -0.0183,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "e3c94ba1fa00777dedad9ad983c6ea8c10f5b6002ac7bf70034b0f70e86102d7"
+          }
+        },
+        "main-final": {
+          "target": {
+            "pass": false,
+            "id": "target",
+            "label": "勺子",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.4926,
+            "handle_recall": 0.9685,
+            "bowl_width_over_shaft": 1.3177,
+            "visible_bowl_relief_over_chord": 0.0002,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "231b9f285529c6f915795ffadc0277de685d170ca02d2cb90c464d190d773414",
+            "ply_sha256": "2382113cb04986a6178daccbc42c332b81c040a2c3726521cc6c8a0b89086a4d",
+            "points": 60000
+          },
+          "scene": {
+            "pass": false,
+            "id": "object-3",
+            "label": "spoon",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.3474,
+            "handle_recall": 0.3311,
+            "bowl_width_over_shaft": 1.3014,
+            "visible_bowl_relief_over_chord": -0.0183,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "af781da1a564b1fccb136df50ec3d9e3574d64681faadcfbe0337072b6d1a760"
+          }
+        }
+      }
+    },
+    "crumble": {
+      "split": "holdout",
+      "coco_id": 562059,
+      "annotation_id": 702706,
+      "reference_polygons": [
+        [
+          [
+            346.01,
+            464.07
+          ],
+          [
+            338.53,
+            492.87
+          ],
+          [
+            304.54,
+            526.85
+          ],
+          [
+            258.45,
+            541.83
+          ],
+          [
+            225.62,
+            537.8
+          ],
+          [
+            210.07,
+            528.58
+          ],
+          [
+            201.43,
+            511.3
+          ],
+          [
+            207.76,
+            491.14
+          ],
+          [
+            243.48,
+            458.3
+          ],
+          [
+            305.11,
+            443.33
+          ],
+          [
+            327.58,
+            441.02
+          ],
+          [
+            390.95,
+            401.28
+          ],
+          [
+            427.0,
+            371.9
+          ],
+          [
+            426.09,
+            398.97
+          ]
+        ]
+      ],
+      "source": "http://farm3.staticflickr.com/2817/9256079385_0d21c6c751_z.jpg",
+      "license": "http://creativecommons.org/licenses/by/2.0/",
+      "sha256": "0d26126da0200cbfb7b59f925b427e5b60d9c9341d4be2b510bd67e61fa153ef",
+      "bowl_uv": [
+        0.6252927400468384,
+        0.7640625
+      ],
+      "handle_uv": [
+        0.9484777517564403,
+        0.6296875
+      ],
+      "prompt": "请选择图片右下角、搭在粉色布上的浅木色勺子。",
+      "size": [
+        427,
+        640
+      ],
+      "measurements": {
+        "before": {
+          "target": {
+            "pass": false,
+            "id": "target",
+            "label": "浅木色勺子",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.5595,
+            "handle_recall": 0.0237,
+            "bowl_width_over_shaft": 4.3709,
+            "visible_bowl_relief_over_chord": 0.0442,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "96aac42f76993924a7d661809b2171e1b0bcea30bd8472be6fc99895d12b9f66",
+            "ply_sha256": "7e4e1382482bb130210b17112d0fc183725e67d0f4c1db939e454f30d23a697c",
+            "points": 45000
+          },
+          "scene": {
+            "pass": false,
+            "id": "object-4",
+            "label": "spoon",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.5312,
+            "handle_recall": 0.0097,
+            "bowl_width_over_shaft": 4.4211,
+            "visible_bowl_relief_over_chord": 0.0373,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "f5930675f3cc763335f46e1b2c03fb4889e4ce0c1d2f05263ee8c5cdada7c41a"
+          }
+        },
+        "final": {
+          "target": {
+            "pass": true,
+            "id": "target",
+            "label": "浅木色勺子",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.9455,
+            "handle_recall": 0.9956,
+            "bowl_width_over_shaft": 3.1877,
+            "visible_bowl_relief_over_chord": 0.1573,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "e627dfe3d619d6de51bec970cccdd72a38f3a690d351ccceff0142bdf050db39",
+            "ply_sha256": "cc5ca2fce84a085eb204996c6c85950d6c9e51cd2b36b5a99730518102a18f4b",
+            "points": 45000
+          },
+          "scene": {
+            "pass": true,
+            "id": "object-4",
+            "label": "spoon",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.9465,
+            "handle_recall": 0.9956,
+            "bowl_width_over_shaft": 3.1877,
+            "visible_bowl_relief_over_chord": 0.1604,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "690be79f7a4a8c556f9c80ab67da31a49b8307a84bdd01afce0b4121e58c21ce"
+          }
+        },
+        "main-before": {
+          "target": {
+            "pass": false,
+            "id": "target",
+            "label": "木勺",
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.6264,
+            "handle_recall": 0.1916,
+            "bowl_width_over_shaft": 4.4112,
+            "visible_bowl_relief_over_chord": 0.0414,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "ca5fdf65d0ed625fbb2f11a9b1cdee907d424c27996ae5144052de4ca72d072b",
+            "ply_sha256": "a373e2c4e624d1fe9c3cd8aa32a503340070c5d02a70cb75e6d3f75cade23c98",
+            "points": 60000
+          },
+          "scene": {
+            "pass": false,
+            "reason": "no_spoon_in_scene",
+            "labels": [
+              "casserole",
+              "jug",
+              "apple",
+              "apple"
+            ],
+            "glb_sha256": "1e52f630d9fbd09d8b8fb7c23da131d9e12fba20463e7cc7ec287f581722e6f7"
+          }
+        },
+        "main-final": {
+          "target": {
+            "pass": true,
+            "id": "target",
+            "label": "木勺",
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.9443,
+            "handle_recall": 0.9982,
+            "bowl_width_over_shaft": 3.1877,
+            "visible_bowl_relief_over_chord": 0.153,
+            "measurable_sections": 3,
+            "watertight_body": true,
+            "connected_area": 1.0,
+            "glb_sha256": "ace83ef3dfbcbf01ad542f0994c29e8c32e4c3a5c2d53141b9b80ed247c9a7c2",
+            "ply_sha256": "1c0153b20aac5c81f3c8443022a5985b10806176ad5f88741efc1407d1748456",
+            "points": 60000
+          },
+          "scene": {
+            "pass": false,
+            "reason": "no_spoon_in_scene",
+            "labels": [
+              "casserole",
+              "jug",
+              "apple",
+              "apple"
+            ],
+            "glb_sha256": "573dd3d8eaa414cc7cb95d18723b058e572d046262bf503516d55eda57c8cf3a"
+          }
+        }
+      }
+    }
+  },
+  "counts": {
+    "gpu16": {
+      "before": {
+        "diagnostic": {
+          "photos": 3,
+          "target": {
+            "passed": 0,
+            "tested": 3
+          },
+          "scene": {
+            "passed": 0,
+            "tested": 3
+          },
+          "both_passed": 0
+        },
+        "challenge": {
+          "photos": 2,
+          "target": {
+            "passed": 0,
+            "tested": 2
+          },
+          "scene": {
+            "passed": 0,
+            "tested": 2
+          },
+          "both_passed": 0
+        },
+        "holdout": {
+          "photos": 2,
+          "target": {
+            "passed": 0,
+            "tested": 2
+          },
+          "scene": {
+            "passed": 0,
+            "tested": 2
+          },
+          "both_passed": 0
+        },
+        "all": {
+          "photos": 7,
+          "target": {
+            "passed": 0,
+            "tested": 7
+          },
+          "scene": {
+            "passed": 0,
+            "tested": 7
+          },
+          "both_passed": 0
+        }
+      },
+      "after": {
+        "diagnostic": {
+          "photos": 3,
+          "target": {
+            "passed": 3,
+            "tested": 3
+          },
+          "scene": {
+            "passed": 3,
+            "tested": 3
+          },
+          "both_passed": 3
+        },
+        "challenge": {
+          "photos": 2,
+          "target": {
+            "passed": 1,
+            "tested": 2
+          },
+          "scene": {
+            "passed": 2,
+            "tested": 2
+          },
+          "both_passed": 1
+        },
+        "holdout": {
+          "photos": 2,
+          "target": {
+            "passed": 1,
+            "tested": 2
+          },
+          "scene": {
+            "passed": 1,
+            "tested": 2
+          },
+          "both_passed": 1
+        },
+        "all": {
+          "photos": 7,
+          "target": {
+            "passed": 5,
+            "tested": 7
+          },
+          "scene": {
+            "passed": 6,
+            "tested": 7
+          },
+          "both_passed": 5
+        }
+      }
+    },
+    "lab96": {
+      "before": {
+        "diagnostic": {
+          "photos": 3,
+          "target": {
+            "passed": 0,
+            "tested": 3
+          },
+          "scene": {
+            "passed": 0,
+            "tested": 3
+          },
+          "both_passed": 0
+        },
+        "challenge": {
+          "photos": 2,
+          "target": {
+            "passed": 0,
+            "tested": 2
+          },
+          "scene": {
+            "passed": 0,
+            "tested": 2
+          },
+          "both_passed": 0
+        },
+        "holdout": {
+          "photos": 2,
+          "target": {
+            "passed": 0,
+            "tested": 2
+          },
+          "scene": {
+            "passed": 0,
+            "tested": 2
+          },
+          "both_passed": 0
+        },
+        "all": {
+          "photos": 7,
+          "target": {
+            "passed": 0,
+            "tested": 7
+          },
+          "scene": {
+            "passed": 0,
+            "tested": 7
+          },
+          "both_passed": 0
+        }
+      },
+      "after": {
+        "diagnostic": {
+          "photos": 3,
+          "target": {
+            "passed": 3,
+            "tested": 3
+          },
+          "scene": {
+            "passed": 3,
+            "tested": 3
+          },
+          "both_passed": 3
+        },
+        "challenge": {
+          "photos": 2,
+          "target": {
+            "passed": 2,
+            "tested": 2
+          },
+          "scene": {
+            "passed": 2,
+            "tested": 2
+          },
+          "both_passed": 2
+        },
+        "holdout": {
+          "photos": 2,
+          "target": {
+            "passed": 1,
+            "tested": 2
+          },
+          "scene": {
+            "passed": 0,
+            "tested": 2
+          },
+          "both_passed": 0
+        },
+        "all": {
+          "photos": 7,
+          "target": {
+            "passed": 6,
+            "tested": 7
+          },
+          "scene": {
+            "passed": 5,
+            "tested": 7
+          },
+          "both_passed": 5
+        }
+      }
+    }
+  },
+  "holdout_reference_seal": {
+    "fields": [
+      "coco_id",
+      "annotation_id",
+      "prompt",
+      "sha256",
+      "size",
+      "bowl_uv",
+      "handle_uv",
+      "reference_polygons"
+    ],
+    "serialization": "json.dumps(selected_cases, ensure_ascii=False, sort_keys=True).encode(\"utf-8\") using Python default separators",
+    "sha256": "e67945603826153881a42e21ff1325d9bf793aa3a45f2417cbfcf62a87a32d11"
+  },
+  "coffee_scene_companions": {
+    "before": [
+      {
+        "id": "object-1",
+        "label": "mug",
+        "geometry": "cup-profile",
+        "support": "base",
+        "tableware_check_pass": true,
+        "closed": true,
+        "components": 1,
+        "through_holes": 1,
+        "handles": [
+          "right"
+        ],
+        "interior_depth_ratio": 0.948
+      },
+      {
+        "id": "object-2",
+        "label": "plate",
+        "geometry": "plate-profile",
+        "support": "base",
+        "tableware_check_pass": true,
+        "closed": true,
+        "components": 1,
+        "through_holes": 0,
+        "height_to_diameter": 0.061,
+        "center_below_lip_diameters": 0.039,
+        "radial_span_diameters": 0.0,
+        "outline": "round"
+      },
+      {
+        "id": "object-3",
+        "label": "spoon",
+        "geometry": "TripoSR",
+        "support": "base"
+      },
+      {
+        "id": "object-4",
+        "label": "plate",
+        "geometry": "plate-profile",
+        "support": "base",
+        "tableware_check_pass": true,
+        "closed": true,
+        "components": 1,
+        "through_holes": 0,
+        "height_to_diameter": 0.061,
+        "center_below_lip_diameters": 0.039,
+        "radial_span_diameters": 0.0,
+        "outline": "round"
+      }
+    ],
+    "final": [
+      {
+        "id": "object-1",
+        "label": "mug",
+        "geometry": "cup-profile",
+        "support": "base",
+        "tableware_check_pass": true,
+        "closed": true,
+        "components": 1,
+        "through_holes": 1,
+        "handles": [
+          "right"
+        ],
+        "interior_depth_ratio": 0.948
+      },
+      {
+        "id": "object-2",
+        "label": "plate",
+        "geometry": "plate-profile",
+        "support": "base",
+        "tableware_check_pass": true,
+        "closed": true,
+        "components": 1,
+        "through_holes": 0,
+        "height_to_diameter": 0.061,
+        "center_below_lip_diameters": 0.039,
+        "radial_span_diameters": 0.0,
+        "outline": "round"
+      },
+      {
+        "id": "object-4",
+        "label": "plate",
+        "geometry": "plate-profile",
+        "support": "base",
+        "tableware_check_pass": true,
+        "closed": true,
+        "components": 1,
+        "through_holes": 0,
+        "height_to_diameter": 0.061,
+        "center_below_lip_diameters": 0.039,
+        "radial_span_diameters": 0.0,
+        "outline": "round"
+      },
+      {
+        "id": "object-5",
+        "label": "pastry",
+        "geometry": "TripoSR",
+        "support": "object-4"
+      },
+      {
+        "id": "object-3",
+        "label": "spoon",
+        "geometry": "spoon-profile",
+        "support": "object-2"
+      }
+    ],
+    "main-before": [
+      {
+        "id": "object-1",
+        "label": "mug",
+        "geometry": "cup-profile",
+        "support": "base",
+        "tableware_check_pass": true,
+        "closed": true,
+        "components": 1,
+        "through_holes": 1,
+        "handles": [
+          "right"
+        ],
+        "interior_depth_ratio": 0.948
+      },
+      {
+        "id": "object-2",
+        "label": "plate",
+        "geometry": "plate-profile",
+        "support": "base",
+        "tableware_check_pass": true,
+        "closed": true,
+        "components": 1,
+        "through_holes": 0,
+        "height_to_diameter": 0.061,
+        "center_below_lip_diameters": 0.039,
+        "radial_span_diameters": 0.0,
+        "outline": "round"
+      },
+      {
+        "id": "object-3",
+        "label": "plate",
+        "geometry": "plate-profile",
+        "support": "base",
+        "tableware_check_pass": true,
+        "closed": true,
+        "components": 1,
+        "through_holes": 0,
+        "height_to_diameter": 0.061,
+        "center_below_lip_diameters": 0.039,
+        "radial_span_diameters": 0.0,
+        "outline": "round"
+      },
+      {
+        "id": "object-4",
+        "label": "spoon",
+        "geometry": "TripoSR",
+        "support": "base"
+      }
+    ],
+    "main-final": [
+      {
+        "id": "object-1",
+        "label": "mug",
+        "geometry": "cup-profile",
+        "support": "base",
+        "tableware_check_pass": true,
+        "closed": true,
+        "components": 1,
+        "through_holes": 1,
+        "handles": [
+          "right"
+        ],
+        "interior_depth_ratio": 0.948
+      },
+      {
+        "id": "object-2",
+        "label": "plate",
+        "geometry": "plate-profile",
+        "support": "base",
+        "tableware_check_pass": true,
+        "closed": true,
+        "components": 1,
+        "through_holes": 0,
+        "height_to_diameter": 0.061,
+        "center_below_lip_diameters": 0.039,
+        "radial_span_diameters": 0.0,
+        "outline": "round"
+      },
+      {
+        "id": "object-3",
+        "label": "plate",
+        "geometry": "plate-profile",
+        "support": "base",
+        "tableware_check_pass": true,
+        "closed": true,
+        "components": 1,
+        "through_holes": 0,
+        "height_to_diameter": 0.061,
+        "center_below_lip_diameters": 0.039,
+        "radial_span_diameters": 0.0,
+        "outline": "round"
+      },
+      {
+        "id": "object-5",
+        "label": "pastry",
+        "geometry": "TripoSR",
+        "support": "object-2"
+      },
+      {
+        "id": "object-4",
+        "label": "spoon",
+        "geometry": "spoon-profile",
+        "support": "object-3"
+      }
+    ]
+  },
+  "plated_food": {
+    "photo": "assets/examples/coffee-and-spoon.jpg",
+    "evaluation": "Comparison of the same TripoSR pastry node before and after fitting its placement to the supporting rear plate.",
+    "reference": "SAM 2.1 silhouette of the pastry found from the independently inspected rear-dish crop. Recreated at the depth frame resolution using the recorded photo box. This measures agreement with segmentation, not physical ground truth.",
+    "definitions": {
+      "source_mask_iou": "GLB silhouette projection versus the SAM mask at depth-frame resolution.",
+      "vertices_inside_plate": "Fraction of pastry mesh vertices whose horizontal projection lies within the supporting round plate's outer radius.",
+      "height_to_span": "World Y height divided by the larger of the world X and Z spans.",
+      "center_offset_in_plate_radii": "Horizontal 3D bounding-box centre displacement from the plate centre, divided by plate radius.",
+      "gap_in_plate_radii": "Smallest vertical distance from a pastry vertex to a finite upper plate triangle, divided by the plate radius. Negative values indicate penetration."
+    },
+    "render": "plated-food.jpg",
+    "profiles": {
+      "gpu16": {
+        "before": {
+          "glb_sha256": "c65d22af25dcb3b29dbac072a21f0f247868b6484655eda08299d32f00fd4040",
+          "triangles": 8000,
+          "food_mesh": "object-5",
+          "support_mesh": "object-4",
+          "source_mask_iou": 0.50349,
+          "vertices_inside_plate": 0.72239,
+          "height_to_span": 0.73261,
+          "center_offset_in_plate_radii": 0.8396,
+          "gap_in_plate_radii": -0.078,
+          "fit": null
+        },
+        "after": {
+          "glb_sha256": "bf1bb15bb9b2f22f999bcaca14767e70592756bd0af87189401287a3084af0d4",
+          "triangles": 8000,
+          "food_mesh": "object-5",
+          "support_mesh": "object-4",
+          "source_mask_iou": 0.81534,
+          "vertices_inside_plate": 1.0,
+          "height_to_span": 0.13991,
+          "center_offset_in_plate_radii": 0.45382,
+          "gap_in_plate_radii": 0.000473,
+          "fit": {
+            "support_samples": 1800,
+            "depth_relief_over_span": 0.013057336382871628,
+            "depth_noise_over_span": 0.006860132772949795,
+            "height_over_footprint": 0.1549593140842139,
+            "surface_gap_over_span": 0.00029999999999996485
+          }
+        },
+        "reference_size_wh": [
+          504,
+          336
+        ],
+        "reference_mask_pixels": 13218,
+        "reference_box_uv": [
+          0.13156,
+          0.09820000000000001,
+          0.468,
+          0.48725
+        ],
+        "reference_mask_sha256_packed_bits": "bf9afe5347116088d72b9a44e482857fa3eadab9bebecb41742288a0cf531fdf"
+      },
+      "lab96": {
+        "before": {
+          "glb_sha256": "150449f2bd23eefc2e1330a8e5e61ed7e7c075f005bf127917104cfab782f9c7",
+          "triangles": 11760,
+          "food_mesh": "object-5",
+          "support_mesh": "object-2",
+          "source_mask_iou": 0.64153,
+          "vertices_inside_plate": 1.0,
+          "height_to_span": 0.44525,
+          "center_offset_in_plate_radii": 0.65523,
+          "gap_in_plate_radii": -0.019998,
+          "fit": null
+        },
+        "after": {
+          "glb_sha256": "30a60faefa8e6e6650668127aabde2e0872ee0dd8894c88cff5dbb4b543a5def",
+          "triangles": 11760,
+          "food_mesh": "object-5",
+          "support_mesh": "object-2",
+          "source_mask_iou": 0.73048,
+          "vertices_inside_plate": 1.0,
+          "height_to_span": 0.10281,
+          "center_offset_in_plate_radii": 0.49922,
+          "gap_in_plate_radii": 0.000461,
+          "fit": {
+            "support_samples": 1800,
+            "depth_relief_over_span": 0.019100095968419016,
+            "depth_noise_over_span": 0.008459582995120318,
+            "height_over_footprint": 0.10945008774510508,
+            "surface_gap_over_span": 0.0002999999999999848
+          }
+        },
+        "reference_size_wh": [
+          756,
+          504
+        ],
+        "reference_mask_pixels": 29259,
+        "reference_box_uv": [
+          0.13125,
+          0.091,
+          0.45675,
+          0.48625
+        ],
+        "reference_mask_sha256_packed_bits": "15b37e824835b715a75bf92e0d2cf781d5ecafa43b014d2e5c65639cc1e66ca5"
+      }
+    }
+  },
+  "regression": {
+    "profile": "gpu16",
+    "cup_plate_controls": {
+      "previous_and_current_by_photo": {
+        "000000002592.jpg": {
+          "scene": [
+            true,
+            true
+          ],
+          "target": [
+            true,
+            true
+          ]
+        },
+        "000000255824.jpg": {
+          "scene": [
+            true,
+            true
+          ],
+          "target": [
+            true,
+            true
+          ]
+        },
+        "000000305343.jpg": {
+          "scene": [
+            true,
+            true
+          ],
+          "target": [
+            true,
+            true
+          ]
+        },
+        "000000463527.jpg": {
+          "scene": [
+            true,
+            true
+          ],
+          "target": [
+            true,
+            true
+          ]
+        },
+        "000000460494.jpg": {
+          "scene": [
+            true,
+            true
+          ],
+          "target": [
+            true,
+            true
+          ]
+        },
+        "000000414638.jpg": {
+          "scene": [
+            true,
+            true
+          ],
+          "target": [
+            true,
+            true
+          ]
+        },
+        "000000070048.jpg": {
+          "scene": [
+            true,
+            true
+          ],
+          "target": [
+            true,
+            true
+          ]
+        },
+        "000000562843.jpg": {
+          "scene": [
+            true,
+            true
+          ],
+          "target": [
+            true,
+            true
+          ]
+        },
+        "000000378605.jpg": {
+          "scene": [
+            true,
+            true
+          ],
+          "target": [
+            true,
+            true
+          ]
+        },
+        "000000318114.jpg": {
+          "scene": [
+            false,
+            false
+          ],
+          "target": [
+            true,
+            true
+          ]
+        },
+        "000000183965.jpg": {
+          "scene": [
+            false,
+            false
+          ],
+          "target": [
+            false,
+            false
+          ]
+        },
+        "000000372466.jpg": {
+          "scene": [
+            true,
+            true
+          ],
+          "target": [
+            true,
+            true
+          ]
+        }
+      },
+      "method": "eval.tableware_uploads; previous compared release ac1b5df"
+    },
+    "fruit_example_scene_iou": {
+      "apple": 0.9265,
+      "pear": 0.9277
+    },
+    "viewer": [
+      "original crop switches with chosen object",
+      "enlarge and rotate isolated mesh",
+      "return to full scene",
+      "reopened GLB has no unrelated photo",
+      "clearing the upload resets the viewer"
+    ]
+  }
+}

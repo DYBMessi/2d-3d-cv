@@ -198,6 +198,8 @@ def build_app(pipeline: Pipeline, workspace: Path, voice: ChineseTranscriber | N
                     method = "沿可见外沿拟合浅盘" if asset.get("dish_outline") == "contour" else "圆盘盘沿拟合"
                 elif method == "flat-tool":
                     method = "沿照片轮廓和开孔拟合薄工具"
+                elif method == "spoon-profile":
+                    method = "按勺碗凹面、勺颈和细柄拟合"
                 elif method == "fruit-profile":
                     method = "按梨肩、果颈与果腹轮廓拟合" if asset.get("fruit_kind") == "pear" else "按苹果冠部与果腹轮廓拟合"
                 elif method == "silhouette":
@@ -360,7 +362,7 @@ def build_app(pipeline: Pipeline, workspace: Path, voice: ChineseTranscriber | N
 
         def clear_photo_results(current_layers):
             return (None, None, gr.update(value=None, label="下载目标点云"), None, None, *clear_layers(current_layers),
-                    None, None, "", "", None, None, None, None, "", *[None for _ in mask_outputs])
+                    None, None, "", "", None, None, None, None, None, "", *[None for _ in mask_outputs])
 
         photo.change(clear_photo_results, layers,
                      [original, cloud, target, status, selection, *layer_outputs, *world_outputs, *mask_outputs],

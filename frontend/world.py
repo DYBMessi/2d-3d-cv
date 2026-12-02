@@ -9,6 +9,7 @@ from time import perf_counter
 from uuid import uuid4
 
 import gradio as gr
+from PIL import Image
 
 from pipeline.asset_model import AssetGenerator, NAME as ASSET_MODEL_NAME
 from pipeline.run import Pipeline, read_image
@@ -114,7 +115,7 @@ def world_controls(pipeline: Pipeline, workspace: Path, photo: gr.Image, selecti
     def generate(item, supplement, kind, saved_plan, planner, mesh_mode, reviewed, progress=gr.Progress(), *, selected=None):
         path = item.get("path") if isinstance(item, dict) else item
         if not path:
-            return None, None, "请先上传一张照片。", "", None
+            return None, None, "请先上传一张照片。", "", None, None
         plan_file = None
         summary = ""
         try:
@@ -147,23 +148,26 @@ def world_controls(pipeline: Pipeline, workspace: Path, photo: gr.Image, selecti
             learned = any(item["geometry"] == ASSET_MODEL_NAME for item in metadata["objects"])
             model_name = f" · {ASSET_MODEL_NAME}" if learned else ""
             status = f"生成完成 · {source}{model_name} · {count} 个物体 · {now-start:.2f} 秒 · 相对尺度"
-            return str(glb), str(glb), status, summary, str(plan_file)
+            reference = image.copy() if script else None
+            if reference is not None:
+                reference.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
+            return str(glb), str(glb), status, summary, str(plan_file), reference
         except (ValueError, OSError, PlanningError) as error:
             LOG.warning("World generation failed: %s", error)
-            return None, None, f"场景生成失败。{error}", summary, str(plan_file) if plan_file else None
+            return None, None, f"场景生成失败。{error}", summary, str(plan_file) if plan_file else None, None
         except RuntimeError:
             LOG.exception("World model inference failed")
-            return None, None, "场景构建失败，请重试或检查本地深度服务。", summary, str(plan_file) if plan_file else None
+            return None, None, "场景构建失败，请重试或检查本地深度服务。", summary, str(plan_file) if plan_file else None, None
 
     def generate_target(item, current, mesh_mode, progress=gr.Progress()):
         path = item.get("path") if isinstance(item, dict) else item
         if current is None or current.photo != path:
-            return None, None, "请先在「目标点云」中提取当前照片的目标。", "", None
+            return None, None, "请先在「目标点云」中提取当前照片的目标。", "", None, None
         return generate(item, "", "object", None, "local", mesh_mode, None, progress, selected=current.result)
 
     def reopen(filename: str | None):
         if not filename:
-            return None, None, "请选择场景 GLB。", "", None
+            return None, None, "请选择场景 GLB。", "", None, None
         try:
             path = Path(filename)
             metadata = _mesh_metadata(path)
@@ -171,11 +175,11 @@ def world_controls(pipeline: Pipeline, workspace: Path, photo: gr.Image, selecti
             if multiview:
                 label, description = multiview
                 layers = f"{label} · {metadata.get('mesh_faces', 0):,} 个三角面"
-                return str(path), str(path), f"已打开 · {layers}", description, None
+                return str(path), str(path), f"已打开 · {layers}", description, None, None
             description = metadata.get("scene_plan", {}).get("description", "")
-            return str(path), str(path), f"已打开 · {metadata.get('mesh_faces', 0):,} 个三角面", description, None
+            return str(path), str(path), f"已打开 · {metadata.get('mesh_faces', 0):,} 个三角面", description, None, None
         except (ValueError, OSError, KeyError, TypeError, AttributeError) as error:
-            return None, None, f"场景导入失败。{error}", "", None
+            return None, None, f"场景导入失败。{error}", "", None, None
 
     def sample_scene(filename: str | None, scope: str):
         if not filename:
@@ -231,6 +235,7 @@ def world_controls(pipeline: Pipeline, workspace: Path, photo: gr.Image, selecti
                 download = gr.DownloadButton("下载 3D 场景 GLB", elem_id="world-download")
                 export_plan = gr.DownloadButton("下载场景规划 JSON", elem_id="world-plan-output")
             with gr.Column(scale=3, min_width=275):
+                reference = gr.Image(visible="hidden", format="webp")
                 if script:
                     file = gr.File(visible="hidden")
                     gr.HTML(
@@ -247,6 +252,10 @@ def world_controls(pipeline: Pipeline, workspace: Path, photo: gr.Image, selecti
                         <label data-world-object-picker hidden>查看物体
                             <select aria-label="查看物体" data-world-object></select>
                         </label>
+                        <button type="button" data-world-camera="detail" hidden>放大物体</button>
+                        <figure data-world-reference hidden>
+                            <figcaption>原照局部</figcaption><canvas></canvas>
+                        </figure>
                         <p data-world-message role="status">上传照片生成场景，或打开已有场景。</p>
                         """,
                         elem_id="world-canvas",
@@ -260,6 +269,11 @@ def world_controls(pipeline: Pipeline, workspace: Path, photo: gr.Image, selecti
                             .world-camera-buttons { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .45rem; }
                             .world-camera-buttons button { border: 1px solid var(--border-color-primary);
                                 border-radius: .4rem; padding: .35rem .65rem; }
+                            [data-world-camera=detail] { margin-inline-start: .35rem; border: 1px solid var(--border-color-primary);
+                                border-radius: .4rem; padding: .3rem .55rem; }
+                            [data-world-reference] { margin: .45rem 0 0; }
+                            [data-world-reference] figcaption { font-size: .85rem; }
+                            [data-world-reference] canvas { max-width: 100%; border-radius: .35rem; }
                             [data-world-object-picker] { margin-top: .45rem; }
                             [data-world-object] { border: 1px solid var(--border-color-primary);
                                 border-radius: .4rem; padding: .3rem .55rem; }
@@ -280,7 +294,7 @@ def world_controls(pipeline: Pipeline, workspace: Path, photo: gr.Image, selecti
                                               height=320, interactive=False, elem_id="world-surface-view")
                     surface_download = gr.DownloadButton("下载场景表面 PLY", elem_id="world-surface-download")
                     surface_status = gr.Textbox(label="采样结果", interactive=False, elem_id="world-surface-status")
-    outputs = [file, download, status, description, export_plan]
+    outputs = [file, download, status, description, export_plan, reference]
     surface_outputs = [surface_view, surface_download, surface_status]
     sample.click(sample_scene, [file, surface_scope], surface_outputs, concurrency_id="vision",
                  api_visibility="private")
@@ -322,9 +336,9 @@ def world_controls(pipeline: Pipeline, workspace: Path, photo: gr.Image, selecti
                     }""")
         for event in (generate_event, target_event, open_event):
             event.success(
-                None, [file, status], None, queue=False, api_visibility="private",
-                js="""(asset, status) => {
-                    window.dispatchEvent(new CustomEvent("visual-demo-world", {detail: {asset, status}}));
+                None, [file, status, reference], None, queue=False, api_visibility="private",
+                js="""(asset, status, reference) => {
+                    window.dispatchEvent(new CustomEvent("visual-demo-world", {detail: {asset, status, reference}}));
                     return [];
                 }""",
             )

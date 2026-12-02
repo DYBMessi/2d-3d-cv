@@ -2,12 +2,13 @@
 import unittest
 
 import numpy as np
+import trimesh
 from PIL import Image, ImageDraw
 from scipy.spatial.transform import Rotation
 
 from pipeline.depth import DepthMap
 from pipeline.plate_asset import fit_plate_asset, is_round_plate, is_table_plate
-from pipeline.world import Camera
+from pipeline.world import Camera, _place_plated_food
 
 
 class RoundPlateTests(unittest.TestCase):
@@ -57,6 +58,42 @@ class RoundPlateTests(unittest.TestCase):
         self.assertAlmostEqual(asset.radius, radius, delta=.06)
         np.testing.assert_allclose(asset.center_xz, center, atol=.07)
         self.assertAlmostEqual(asset.mesh.bounds[0, 1], base)
+
+    def test_only_food_with_shallow_depth_above_a_measurable_support_is_laid_on_its_dish(self):
+        h, w = 142, 186
+        yy, xx = np.indices((h, w))
+        K = np.array([[170.,0.,92.5],[0.,170.,70.5],[0.,0.,1.]])
+        rotation = Rotation.from_euler("x", -.85).as_matrix()
+        frame = DepthMap(np.zeros((h,w,3),np.uint8), np.ones((h,w)), np.ones((h,w),bool), K)
+        camera = Camera(frame, rotation)
+        rays = camera.rays(np.column_stack(((xx.ravel()+.5)/w,(yy.ravel()+.5)/h)))
+        r = rays.reshape(h,w,3)
+        center = r[76,91]*(-.81/r[76,91,1])
+        dish = fit_plate_asset(None, None, -.83, 1.4, (center,.92,.07), [239,234,225])
+        plate = (((xx-91)/64)**2+((yy-76)/45)**2 < 1)
+        food = (((xx-91)/29)**2+((yy-76)/14)**2 < 1)
+        seed = trimesh.creation.icosphere(subdivisions=3)
+        seed.apply_scale([.19,.27,.17]); seed.apply_translation(center+[0,.25,0])
+        def trial(name, physical_height, support=plate):
+            frame.depth[:] = dish.support_height/r[...,1]
+            frame.depth[food] = (dish.support_height+physical_height)/r[...,1][food]
+            mesh = seed.copy()
+            fit = _place_plated_food(mesh, camera, food, dish, support, name)
+            return mesh, fit
+        baked, fit = trial("pastry", .013)
+        self.assertIsNotNone(fit)
+        self.assertGreater(baked.extents[1], .045)
+        self.assertLess(baked.extents[1], seed.extents[1]*.45)
+        self.assertLess(abs(fit["surface_gap_over_span"]), .001)
+        np.testing.assert_array_equal(baked.faces, seed.faces)
+        pancake, _ = trial("pancake", .013)
+        self.assertLess(pancake.extents[1], baked.extents[1]*.7)
+        for name, height, support in [("pastry", .34, plate), ("stacked pancakes", .013, plate),
+                                      ("tall pastry", .013, plate), ("厚切吐司", .013, plate),
+                                      ("coffee mug", .013, plate), ("pastry", .013, np.zeros_like(plate))]:
+            mesh, result = trial(name, height, support)
+            self.assertIsNone(result)
+            np.testing.assert_array_equal(mesh.vertices, seed.vertices)
 
     def test_complete_nonround_silhouette_retains_four_corners_without_a_label_hint(self):
         h, w = 360, 480

@@ -10,9 +10,11 @@ Upload a photo, name an object in Chinese, and rotate its colored point cloud in
 
 | Coffee-table photograph | Scene exported by the app |
 | --- | --- |
-| ![A mug, spoon and plates on a table](assets/examples/coffee-and-spoon.jpg) | ![Browser rendering of the cup opening, right-hand handle and two shallow plates](assets/examples/coffee-scene.png) |
+| ![A mug, spoon and plates on a table](assets/examples/coffee-and-spoon.jpg) | ![Browser render showing the spoon on the front plate, the mug and the pastry on the rear plate](assets/examples/coffee-scene.png) |
 
-The scene viewer lets you isolate the mug and look through its handle, or tilt a plate to inspect its rim. The scene preserves the tableware shapes and simplifies the printed pattern and food. [Before-and-after views](eval/tableware-repair.jpg)
+Select the spoon in the scene to compare its bowl and handle with the original photo crop. Rotate the spoon to inspect the hollow, then switch back to the full table to see where it rests. The same control lets you inspect the mug handle or a plate rim. [Spoon comparison](eval/spoon-comparison.jpg) · [Pastry and plate placement](eval/plated-food.jpg) · [Cup and plate comparison](eval/tableware-repair.jpg)
+
+Across seven spoon photographs, the lightweight profile passed the shape checks on 6/7 full scenes and 5/7 selected objects. On the two final held-out photos, it passed 1/2 and 1/2 respectively. [Per-photo evaluation](eval/spoon_checks.json)
 
 ## Run locally
 
@@ -62,10 +64,10 @@ The initial cloud comes from the visible surface. A local vision-language model 
 
 ## Build and reopen a scene
 
-Open **单图生成 3D 场景** and click **从照片生成整场景**. The local planner identifies the scene and its main objects. Depth and masks guide their placement. Drag, shift the viewpoint, or isolate one object. Download the GLB and reopen it under **场景类型与文件导入**. The **场景表面点云** panel samples the object meshes, with or without the environment, and exports them as PLY.
+Open **单图生成 3D 场景** and click **从照片生成整场景**. The local planner identifies the scene and its main objects. Depth and masks guide their placement. Under **查看物体**, select an object to see its photo crop beside the controls. Click **放大物体** for a close view and drag to inspect the sides and underside. Select **全部物体** to restore the scene. Download the GLB and reopen it under **场景类型与文件导入**. The **场景表面点云** panel samples the object meshes, with or without the environment, and exports them as PLY.
 
 - To reconstruct just the object you selected in the point-cloud tab, click **仅生成已选目标**. The app reuses its mask and depth.
-- To inspect the plan first, choose **本地细化** (Detailed local planning) and click **仅分析照片，生成提示词**. This reviews object crops, positions, shapes and materials. Copy the description or download the plan JSON. Building the scene reuses that plan while the photo and settings match.
+- To inspect the plan first, choose **本地细化** (Detailed local planning) and click **仅分析照片，生成提示词**. The model reviews two enlarged object crops at a time against the full photograph and records each object’s color, material and visible shape. Copy the description or download the plan JSON. Building the scene reuses that plan while the photo and settings match.
 - The mesh builder uses simplified walls, floors, openings and common furniture. For overlapping trees with visible trunks, it fits each crown separately and estimates the part hidden in the photograph. A single photo leaves the far side and exact dimensions uncertain. [Living-room photo](assets/holdout_followup/photos/M34-000000319935.jpg) · [Saved room plan](assets/examples/room-plan.json) · [Room reconstruction example](eval/planned-world.jpg)
 
 To enable TripoSR for image-based mesh and vertex color estimation, install its optional weights (about 1.6 GiB), then restart the app. The 80-cell grid fits the lightweight setup. The lab tests also used 128. You can assign the model to another visible CUDA device.

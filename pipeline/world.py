@@ -5,10 +5,12 @@ import math
 from pathlib import Path
 import re
 
+import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt, gaussian_filter
 from scipy.optimize import least_squares
+from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 import trimesh
 
@@ -17,9 +19,10 @@ from .cup_asset import cup_rim_rotation, fit_cup_asset, is_cup
 from .depth import DepthMap
 from .depth_edges import repair_depth_edges
 from .fruit_asset import fit_fruit_asset
-from .plate_asset import fit_plate_asset, is_round_plate, is_table_plate
+from .plate_asset import dish_clearance, fit_plate_asset, is_round_plate, is_table_plate
 from .run import Pipeline, Result
 from .scene_plan import Assumption, SceneObject, ScenePlan
+from .spoon_asset import fit_spoon_asset, is_spoon
 from .tree_asset import fit_tree_asset
 from .vlm import Target
 from .world_assets import object_asset, paint, surface_color
@@ -349,6 +352,150 @@ def _place_asset(mesh, camera, measure, floor, yaw, scale, walls, item, bounds, 
     return mesh
 
 
+_FLAT_FOOD = re.compile(r"\b(?:pastry|flatbread|pizza|pancakes?|waffles?|cookies?|biscuits?|"
+                        r"toast|tart|crepe|omelet|omelette|bread slice|slice of bread)\b|"
+                        r"薄饼|煎饼|吐司|面包片|三明治片|披萨|酥饼|曲奇|蛋挞|点心", re.I)
+
+
+def _place_plated_food(mesh, camera, mask, dish, plate_mask, label, visible_shape=None):
+    """Estimate relief over nearby visible plate pixels and place the original mesh on that footprint."""
+    upright = re.search(r"\b(?:tower|stack(?:ed)?|standing|upright|tall|thick|high[- ]domed?)\b|"
+                        r"立着|直立|堆叠|叠起|高耸|厚实|厚切|厚片|高拱|厚层",
+                        f"{label} {visible_shape or ''}", re.I)
+    if upright or not _FLAT_FOOD.search(label) or mask is None or plate_mask is None or mask.sum() < 100:
+        return None
+    h, w = mask.shape
+    y, x = np.nonzero(mask)
+    span = max(np.ptp(x), np.ptp(y))
+    if span < 18 or min(x.min(), y.min(), w-1-x.max(), h-1-y.max()) <= 1:
+        return None
+    center = np.array([x.mean(), y.mean()])
+    # Only nearby photographed ceramic can support an estimate beneath the food.
+    support = plate_mask & ~mask & (distance_transform_edt(~mask) < .24*span)
+    sy, sx = np.nonzero(support)
+    if len(sx) < max(60, .09*len(x)):
+        return None
+    sectors = np.histogram(np.arctan2(sy-center[1], sx-center[0]), bins=np.linspace(-np.pi, np.pi, 9))[0]
+    if np.count_nonzero(sectors > .035*len(sx)) < 4:
+        return None
+
+    def design(xpos, ypos):
+        xy = (np.column_stack((xpos, ypos))-center)/span
+        return np.column_stack((xy, np.ones(len(xy))))
+
+    # A plane has affine inverse depth. A robust fit limits the influence of
+    # decoration, crumbs and the raised lip in the surrounding ceramic ring.
+    keep = np.linspace(0, len(sx)-1, min(1800, len(sx)), dtype=int)
+    sy, sx = sy[keep], sx[keep]
+    A = design(sx, sy)
+    inverse = 1/camera.frame.depth[sy, sx]
+    weight = np.ones(len(sx))
+    for _ in range(4):
+        coef = np.linalg.lstsq(A*weight[:, None], inverse*weight, rcond=None)[0]
+        err = np.abs(A@coef-inverse)
+        weight = np.sqrt(np.minimum(1., max(np.median(err), 1e-7)/np.maximum(err, 1e-7)))
+    food_inverse = design(x,y)@coef
+    if min(food_inverse.min(), (A@coef).min()) <= 0.:
+        return None
+    rays = camera.rays(np.column_stack(((x+.5)/w, (y+.5)/h)))
+    if rays[:,1].max() > -.21:
+        return None
+    footprint = rays[:,[0,2]]*(dish.support_height/rays[:,1:2])
+    length = np.ptp(footprint, axis=0).max()
+    if (length <= 1e-8 or dish.outline != "round" or
+            np.mean(np.linalg.norm(footprint-dish.center_xz, axis=1) <= 1.04*dish.radius) < .92):
+        return None
+    relative = (camera.frame.depth[y,x]-1/food_inverse)*rays[:,1]
+    height = float(np.quantile(relative, .94))
+    noise = float(np.quantile(np.abs(1/(A@coef)-1/inverse), .80)*np.median(abs(rays[:,1])))
+    # A tall muffin, a slice standing on edge, or unreliable monocular depth
+    # should retain the model's ordinary tall geometry and placement.
+    if height < -.04*length or height+2*noise > .24*length or noise > .055*length:
+        return None
+    axes = np.linalg.eigh(np.cov(footprint.T))[1]
+    short = np.ptp(np.quantile(footprint@axes, [.01,.99], axis=0), axis=0).min()
+    source_ratio = mesh.extents[1] / max(mesh.extents[[0,2]].max(), 1e-8)
+    # Single-image depth can merge a pastry's top with the plate. Preserve part of
+    # the modelled crown relative to the measured short axis, including for flaky
+    # pastry; use the lower short-axis range for cookies and flatbread.
+    if re.search(r"pastry|tart|点心|酥饼|蛋挞", label, re.I):
+        minimum = short * np.clip(.60*source_ratio, .28, .38)
+    elif re.search(r"waffle|cookies?|biscuits?|toast|曲奇|吐司|面包片", label, re.I):
+        minimum = short * np.clip(.42*source_ratio, .08, .18)
+    else:
+        minimum = short * np.clip(.32*source_ratio, .035, .10)
+    relief = float(np.clip(max(height+2*noise, minimum), .025*length, .24*length))
+    original = mesh.vertices
+    uv = camera.project(original)
+    span_uv = np.ptp(uv, axis=0)
+    if min(span_uv) <= 1e-6 or np.ptp(original[:, 1]) <= 1e-8:
+        return None
+    # Retain the asset's own faces, texture and relief ordering while fitting
+    # the two image axes to the bounds of its photographed, segmented outline.
+    lo = [x.min()/w, y.min()/h]
+    hi = [(x.max()+1)/w, (y.max()+1)/h]
+    aligned = lo + (uv-uv.min(0))/span_uv * (np.asarray(hi)-lo)
+    view = camera.rays(aligned)
+    if view[:,1].max() > -.15:
+        return None
+    # The photographed footprint fixes the horizontal coordinates. Estimate each
+    # model vertex's front-to-back position from adjacent projected vertices, so
+    # the far crust also occupies volume when the camera grazes the plate.
+    image_xy = aligned*[w,h]-.5
+    visible = np.zeros(mask.shape, np.uint8)
+    for triangle in np.rint(image_xy[mesh.faces]).astype(np.int32):
+        cv2.fillConvexPoly(visible,triangle,1)
+    distance = distance_transform_edt(visible)
+    px = np.rint(image_xy).astype(int).clip([0,0],[w-1,h-1])
+    edge = distance[px[:,1],px[:,0]] / max(1.,np.quantile(distance[visible!=0],.94))
+    crown = np.sqrt(np.clip(edge,0.,1.)*(2-np.clip(edge,0.,1.)))
+    depth = -(original@camera.rotation)[:,2]
+    near = cKDTree(image_xy).query(image_xy,k=min(40,len(image_xy)))[1]
+    nearest,farthest = np.quantile(depth[near],[.06,.94],axis=1)
+    fraction = np.clip((farthest-depth)/np.maximum(farthest-nearest,1e-7),0,1)
+    height_fraction = np.clip(.025 + .92*crown*(.10+.90*fraction) +
+                              .055*(original[:,1]-original[:,1].min())/np.ptp(original[:,1]),0.,1.)
+
+    pairs = np.vstack((mesh.edges_unique,mesh.edges_unique[:, ::-1]))
+    dst,src = pairs.T
+    degree = np.maximum(1, np.bincount(dst,minlength=len(original)))
+    for _ in range(6):
+        local = np.bincount(dst,weights=height_fraction[src],minlength=len(original))/degree
+        height_fraction = .60*height_fraction + .40*local
+    # The outer lip can lift the food above the nominal plate centre. Correct
+    # its complete horizontal footprint together at the new contact height.
+    base = dish.support_height
+    for _ in range(8):
+        vertices = view*((base+.06*relief)/view[:,1])[:,None]
+        vertices[:,1] = base + relief*height_fraction
+        clearance = dish_clearance(dish, vertices)
+        if not np.isfinite(clearance) or abs(clearance) > .20*length:
+            return None
+        if abs(clearance) < .0006*length:
+            break
+        base += .0003*length-clearance
+    if abs(clearance) > .002*length:
+        return None
+    vertices[:,1] += .0003*length - clearance
+    clearance = dish_clearance(dish, vertices)
+    if abs(clearance) > .002*length:
+        return None
+    mesh.vertices = vertices
+    # The blurred top carries the photograph's crust colours. Exposed underside
+    # vertices take more of the median food colour to avoid copying the plate.
+    _,nearest_pixel = distance_transform_edt(~mask,return_indices=True)
+    yp,xp = nearest_pixel[:,px[:,1],px[:,0]]
+    rgb = camera.frame.rgb
+    typical = np.median(rgb[mask],axis=0)
+    samples = rgb[yp,xp]
+    blend = .26+.70*fraction
+    colors = typical + (samples-typical)*blend[:,None]
+    paint(mesh, colors, vertices=True)
+    return {"support_samples": len(sx), "depth_relief_over_span": height/length,
+            "depth_noise_over_span": noise/length, "height_over_footprint": relief/length,
+            "surface_gap_over_span": float(clearance/length)}
+
+
 def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, directory: Path, *,
                         selected: Result | None = None, generator: AssetGenerator | None = None):
     if plan.scene_type == "uncertain":
@@ -374,12 +521,18 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         if not item.bbox_uv:
             continue
         x0, y0, x1, y1 = item.bbox_uv
-        target = Target(item.label, ((x0+x1)/2, (y0+y1)/2), item.bbox_uv)
+        target = Target(item.label, item.point_uv or ((x0+x1)/2, (y0+y1)/2), item.bbox_uv)
         box = _box_mask(item.bbox_uv, frame.depth.shape)
         mask, method, _ = pipeline._mask(image, frame, target)
         if method != "studio-contour":
             mask = mask & box
         mask = mask & frame.valid
+        if item.point_uv and item.handle_uv and is_spoon(item.label, item.visible_shape):
+            refine = getattr(pipeline, "refine_spoon_mask", None)
+            if refine is not None:
+                candidate = refine(image, frame, target, mask, (item.point_uv, item.handle_uv))
+                if candidate is not None:
+                    mask = candidate & frame.valid
         if np.count_nonzero(mask) >= 12:
             shape_masks[item.id] = mask
         masks[item.id] = shape_masks.get(item.id, box & frame.valid)
@@ -465,9 +618,12 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
     completions = complete_tree_occlusions(frame, plan.objects, shape_masks) if plan.scene_type == "outdoor" else {}
     waiting = {item.id: item for item in plan.objects}
     details = []
+    dishes = {}
     used_silhouette = False
     while waiting:
-        item = next(item for item in waiting.values() if item.support_id not in waiting)
+        ready = (item for item in waiting.values() if item.support_id not in waiting)
+        # Fit supporting dishes before the cutlery resting on their photographed outlines.
+        item = min(ready, key=lambda obj: is_spoon(obj.label))
         waiting.pop(item.id)
         color = surface_color(item.color, colors.get(item.id, (167, 145, 115)))
         geometry = "template"
@@ -477,12 +633,17 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         asset_rgb = completion.rgb if completion else frame.rgb
         support_height = supporting.get(item.support_id, centers[item.id][1] if plan.scene_type == "object" else floor)
         cup, plate, tree = None, None, None
+        spoon = fit_spoon_asset(item.label, camera, shape_mask, support_height if item.support_id else None,
+                                bowl_uv=item.point_uv, handle_uv=item.handle_uv, material=item.material,
+                                visible_shape=item.visible_shape, supporting_dishes=dishes.values())
         fruit = fit_fruit_asset(item.label, camera, shape_mask, support_height if item.support_id else None,
                                 visible_shape=item.visible_shape)
         mesh = None
         dish_label = is_table_plate(item.label, item.visible_shape)
         cup_label = is_cup(item.label, item.visible_shape)
-        if fruit is not None:
+        if spoon is not None:
+            mesh, geometry = spoon.mesh, "spoon-profile"
+        elif fruit is not None:
             mesh, geometry = fruit.mesh, "fruit-profile"
         elif dish_label and shape_mask is not None:
             plate = fit_plate_asset(camera, shape_mask, support_height, distance, measurements[item.id], color,
@@ -527,7 +688,7 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         depth_alignment = None
         if geometry == "silhouette":
             used_silhouette = True
-        elif plate is None and fruit is None and geometry != "flat-tool":
+        elif plate is None and fruit is None and spoon is None and geometry != "flat-tool":
             depth_width_limit = None
             if geometry == "template":
                 yaw = _object_yaw(item.facing, centers[item.id], centers)
@@ -543,6 +704,10 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
                                 preserve_radius=cup is not None)
             if plan.scene_type == "object" and len(plan.objects) == 1 and shape_mask is not None:
                 depth_alignment = align_visible_depth(camera, mesh, shape_mask)
+        placement = None
+        if item.support_id in dishes and geometry == ASSET_MODEL_NAME:
+            placement = _place_plated_food(mesh, camera, shape_mask, dishes[item.support_id],
+                                           shape_masks.get(item.support_id), item.label, item.visible_shape)
         scene.add_geometry(mesh, node_name=f"object {item.id}", geom_name=f"object {item.id}")
         supporting[item.id] = plate.support_height if plate is not None else mesh.bounds[1, 1]
         details.append({
@@ -555,7 +720,12 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
             details[-1].update(crown_form=tree.crown_form, crown_depth_ratio=tree.depth_ratio)
         if cup is not None:
             details[-1]["handle_side"] = cup.handle_side
+        if placement is not None:
+            details[-1]["plate_depth_fit"] = placement
+        if spoon is not None:
+            details[-1].update(extended_handle=spoon.extended_handle, scoop_normal=spoon.plane_normal.tolist())
         if plate is not None:
+            dishes[item.id] = plate
             details[-1]["dish_center_height"] = plate.support_height
             details[-1]["dish_outline"] = plate.outline
         if fruit is not None:
@@ -603,7 +773,7 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         mesh = scene.geometry[f"object {item['id']}"]
         if item["id"] in fitted_ids:
             item.update(_asset_position(camera, mesh))
-        if "crown_form" in item or item["geometry"] in ("cup-profile", "plate-profile", "fruit-profile"):
+        if "plate_depth_fit" in item or "crown_form" in item or item["geometry"] in ("cup-profile", "plate-profile", "fruit-profile", "spoon-profile"):
             # Cache smooth normals for the GLB exporter after the final placement.
             _ = mesh.vertex_normals
     if not details and (plan.scene_type in ("object", "tabletop") or (generator is not None and plan.objects)):
@@ -620,6 +790,8 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         warnings.append("浅盘依照可见盘沿和支撑面拟合，中心保留浅凹面。")
     if any(item["geometry"] == "fruit-profile" for item in details):
         warnings.append("苹果和梨按照片中的果肩、果腹、两侧外沿和可辨果梗生成，背面形状与果皮颜色由单图估计。")
+    if any(item["geometry"] == "spoon-profile" for item in details):
+        warnings.append("勺碗、勺颈和扁柄来自同一条可见轮廓，凹深、薄壁和裁出画面的柄尾由单图估计。")
     if any(item["geometry"] == "flat-tool" for item in details):
         warnings.append("扁平工具保留照片中的外沿与开孔，厚度按工具尺寸估计。")
     for i, data in enumerate(details):
