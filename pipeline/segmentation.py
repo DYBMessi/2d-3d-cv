@@ -64,6 +64,42 @@ class SAM2Masker:
         )
         self.predictor = SAM2ImagePredictor(model)
 
+    def instance_candidates(self, image, box, shape, positive_uv, negative_uv):
+        """Decode alternative instance masks with hints on both sides of an occlusion."""
+        import torch
+
+        self.load()
+        pixels = np.asarray(image.size) - 1
+        points = np.asarray([*positive_uv, *negative_uv], np.float32) * pixels
+        labels = np.r_[np.ones(len(positive_uv), int), np.zeros(len(negative_uv), int)]
+        bounds = np.asarray(box) * np.tile(pixels, 2)
+        device = torch.device(self.device).type
+        lower = np.minimum(bounds[:2], points.min(axis=0))
+        upper = np.maximum(bounds[2:], points.max(axis=0))
+        pad = .28 * (upper - lower)
+        crop = np.rint(np.r_[np.maximum(0,lower-pad),np.minimum(pixels+1,upper+pad+1)]).astype(int)
+        regions = [(0,0,*image.size)]
+        if np.prod(crop[2:]-crop[:2]) < .65 * image.width*image.height and min(crop[2:]-crop[:2])>=24:
+            regions.append(crop)
+        with torch.inference_mode(), torch.autocast(device, torch.bfloat16, enabled=device == "cuda"):
+            try:
+                candidates = []
+                for x,y,r,b in regions:
+                    self.predictor.set_image(np.array(image.crop((x,y,r,b))))
+                    # The crop preserves thin edges that disappear in the downscaled
+                    # whole frame. Reuse its embedding for both decoder variants.
+                    for prompt_box in (bounds-[x,y,x,y], None):
+                        masks, scores, _ = self.predictor.predict(point_coords=points-[x,y], point_labels=labels,
+                                                                  box=prompt_box, multimask_output=True)
+                        for mask, score in zip(masks, scores):
+                            full = Image.new("L",image.size)
+                            full.paste(Image.fromarray(mask.astype(np.uint8)),(x,y))
+                            region = full.resize(shape[::-1], Image.Resampling.NEAREST)
+                            candidates.append((np.asarray(region, bool), float(score)))
+            finally:
+                self.predictor.reset_predictor()
+        return candidates
+
     def _local_candidate(self, image: Image.Image, box: tuple[float, ...],
                          coordinates: np.ndarray, mask: np.ndarray) -> np.ndarray:
         width, height = image.size

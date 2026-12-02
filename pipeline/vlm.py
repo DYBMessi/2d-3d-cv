@@ -152,6 +152,113 @@ def query_image(image: Image.Image, prompt: str, profile: Profile, *, timeout: i
     return _decode_target(_request_target(_encode_image(image, profile), prompt, profile, timeout=timeout))
 
 
+def instance_selection_prompt(instruction: str) -> bool:
+    """Request exclusive seeds when a description distinguishes nearby or overlapping copies."""
+    return bool(re.search(r"重[叠疊]|[叠疊]放|交[叉叠]|遮[挡擋]|[挡擋]住|两(?:只|个|把|件|颗|根|枚)|"
+                          r"其中|靠[上下左右]|[勺叉刀柄]柄|把手[向朝]|[左右]侧.{0,5}那[把件只个]|"
+                          r"overlap|stacked|crossed|(?:two|three|leftmost|rightmost)\b", instruction, re.I))
+
+
+def _part_choice(items, instruction, target, size):
+    """Bind a spatial phrase to the visible part it describes (handle, head or body)."""
+    import numpy as np
+
+    text = instruction.lower()
+    prompt = text.split("中，")[-1]
+    ordering = re.search(r"靠([上下左右])(?:面|侧|边)?的", prompt)
+    head = re.search(r"(?:勺碗|勺头|叉齿|刀刃)[在位于朝向靠 ]{0,3}([左右上下])", prompt)
+    stem = re.search(r"(?:柄|把手)[^，。的]{0,8}?([左右上下]{1,2})", prompt)
+    centers = np.array([(np.array(item.bbox_uv[:2])+item.bbox_uv[2:])/2 for item in items])
+    heads = np.array([item.point_uv for item in items])
+    tips = np.array([item.handle_uv for item in items])
+    directions = {"左":(-1,0), "右":(1,0), "上":(0,-1), "下":(0,1)}
+    if ordering:
+        return items[int(np.argmax((centers*size) @ directions[ordering[1]]))]
+    scores = np.zeros(len(items))
+    if head:
+        scores += (heads*size) @ directions[head[1]]
+    if stem:
+        vector = np.sum([directions[t] for t in stem[1]],axis=0)
+        scores += (tips*size) @ vector
+    if head or stem:
+        return items[int(np.argmax(scores))]
+    return items[int(np.argmin(np.linalg.norm((centers-target.point)*size,axis=1)))]
+
+
+def instance_seeds(image, target, instruction, profile):
+    if target.box is None:
+        return None
+    from .scene_plan import utensil_instances
+    name = target.label.lower()
+    utensil = next((category for pattern,category in [(r"勺|匙|spoon", "spoon"), (r"叉|fork","fork"),
+                                                       (r"刀|knife","knife")] if re.search(pattern, name)), None)
+    if utensil:
+        box = target.box
+        dx, dy = (box[2]-box[0])*.5, (box[3]-box[1])*.5
+        expanded = (max(0.,box[0]-dx),max(0.,box[1]-dy), min(1.,box[2]+dx), min(1.,box[3]+dy))
+        # First inspect the localized group at its original resolution. The
+        # neighborhood is useful when the first box contains only the chosen tip.
+        items = utensil_instances(image, box, profile, utensil)
+        if len(items)<2:
+            items = utensil_instances(image, expanded, profile, utensil)
+        if len(items)>=2:
+            import numpy as np
+            choice = _part_choice(items, instruction, target, image.size)
+            size = np.asarray(image.size)
+            length = np.linalg.norm((np.array(choice.point_uv)-choice.handle_uv)*size)
+            competitors = []
+            for other in items:
+                if other is choice:
+                    continue
+                competitors.append(other.handle_uv)
+                if np.linalg.norm((np.array(other.point_uv)-choice.point_uv)*size) > .27*length:
+                    competitors.append(other.point_uv)
+            focused = Target(target.label, choice.point_uv, target.box)
+            return focused, (choice.point_uv, choice.handle_uv), tuple(competitors)
+        # An occluded handle can be absent from the initial box. Ask about the
+        # parts in the user's reference rather than assuming there is just one.
+        rect = tuple(round(v*n) for v,n in zip(expanded,image.size*2))
+        crop = image.crop(rect)
+        crop = crop.resize(tuple(max(1,round(n*640/max(crop.size))) for n in crop.size),Image.Resampling.LANCZOS)
+        prompt = ('Mark a small box inside the selected handle, another inside its own bowl or tines, and '
+                  'a third inside the other utensil. Give JSON {"own_handle":[x1,y1,x2,y2],'
+                  '"own_head":[x1,y1,x2,y2],"other_handle":[x1,y1,x2,y2]}. '
+                  'Use 0–1000 relative to this crop. If there is no other utensil, leave other_handle empty. '
+                  'Instruction: '+instruction)
+        try:
+            report = query_image(crop,prompt,profile,timeout=12)
+        except LocalizationError:
+            return None
+        if not isinstance(report,dict):
+            return None
+        guides = []
+        left,top,right,bottom = expanded
+        for key in ("own_head","own_handle","other_handle"):
+            part = _coordinates(report.get(key),4)
+            if not part or part[0]>=part[2] or part[1]>=part[3]:
+                return None
+            guides.append((left+.5*(part[0]+part[2])*(right-left),top+.5*(part[1]+part[3])*(bottom-top)))
+        return Target(target.label,guides[0],target.box), tuple(guides[:2]), (guides[2],)
+    prompt = (
+        "The instruction selects one of several objects. Mark one unambiguously visible interior point on "
+        "the selected instance and a separate interior point on each adjacent similar instance. Choose separated "
+        "visible parts, not box centers. Coordinates 0–1000 in the full photograph. Only report neighbors if "
+        "they are actually present, touching or overlapping the chosen object. Return only JSON "
+        '{"selected":[x,y],"neighbors":[[x,y]]}. Instruction: '+instruction)
+    try:
+        row = query_image(image,prompt,profile,timeout=12)
+    except LocalizationError:
+        return None
+    if not isinstance(row,dict) or not isinstance(row.get("neighbors"),list):
+        return None
+    own = _coordinates(row.get("selected"),2)
+    left,top,right,bottom = target.box
+    if own is None or not (left<=own[0]<=right and top<=own[1]<=bottom):
+        return None
+    neighbors = tuple(p for v in row["neighbors"][:4] if (p := _coordinates(v,2)) is not None)
+    return (Target(target.label,own,target.box),(own,),neighbors) if neighbors else None
+
+
 def locate(image: Image.Image, instruction: str, profile: Profile) -> Target:
     require_reference(instruction)
     encoded = _encode_image(image, profile)

@@ -1,6 +1,7 @@
 """Plan a scene with a local VLM or DeepSeek, or validate a saved plan."""
 import base64
 from io import BytesIO
+from math import dist
 import json
 import os
 from pathlib import Path
@@ -241,10 +242,19 @@ def _inspect_spoon(image: Image.Image, item: SceneObject, profile: Profile) -> N
         item.label = "spoon"
 
 
-def _category(label: str) -> str:
-    word = label.casefold().split()[-1]
-    return {"mug": "cup", "teaspoon": "spoon", "tablespoon": "spoon",
-            "dish": "plate", "saucer": "plate"}.get(word, word)
+def instance_category(label: str) -> str:
+    words = label.casefold().split()
+    word = words[-1] if words else ""
+    for ending, category in (("汤匙", "spoon"), ("勺子", "spoon"), ("马克杯", "cup"), ("杯子", "cup"),
+                             ("瓶子", "bottle"), ("苹果", "apple"), ("叉子", "fork"), ("餐叉", "fork")):
+        if word.endswith(ending):
+            return category
+    if word in {"spoons", "knives", "forks", "plates", "cups", "bottles", "apples", "pears", "glasses"}:
+        word = {"knives": "knife", "glasses": "glass"}.get(word, word[:-1])
+    return {"mug": "cup", "teacup": "cup", "coffee-cup": "cup", "teaspoon": "spoon", "tablespoon": "spoon",
+            "dish": "plate", "saucer": "plate", "tumbler": "glass", "goblet": "glass",
+            "wineglass": "glass", "水杯": "cup", "杯子": "cup", "勺子": "spoon", "汤匙": "spoon",
+            "餐叉": "fork", "叉子": "fork", "盘子": "plate"}.get(word, word)
 
 
 def _coverage(a: Box, b: Box) -> float:
@@ -262,7 +272,7 @@ def _instance_rows(raw: list, limit: int) -> list[tuple[str, Box]]:
         if not isinstance(row, list) or len(row) != 5 or not isinstance(row[0], str) or not row[0].strip():
             continue
         label, box = row[0].strip()[:80], _read_box(row[1:])
-        if box is not None and not any(_category(name) == _category(label) and
+        if box is not None and not any(instance_category(name) == instance_category(label) and
                                       max(abs(a-b) for a, b in zip(previous, box)) <= .025 and
                                       _coverage(previous, box) >= .90 for name, previous in result):
             result.append((label, box))
@@ -271,8 +281,269 @@ def _instance_rows(raw: list, limit: int) -> list[tuple[str, Box]]:
     return result
 
 
+_CUTLERY = {"spoon", "fork", "knife"}
+_UTENSIL_SWEEP = """Inventory this tabletop, especially at the frame edges and around or under larger dishes.
+Locate the separate visible eating or serving utensils. Include wood, plastic and metal, forks, spoons, knives
+or chopsticks. Only report an identifiable utensil, never a cup handle, pattern, food or shadows. Give one
+bounding box per distinct tool. When two tools overlap, their two separate handle tips identify the two boxes.
+Return only JSON {"utensils":[["spoon|fork|knife|chopsticks",left,top,right,bottom]]}, tight coordinates in
+0–1000, empty list if none."""
+
+
+def utensil_instances(image: Image.Image, box: Box, profile: Profile, label: str = "spoon") -> list[SceneObject]:
+    """Trace separately visible handle ends to the heads in one crop, in full-image coordinates."""
+    name = instance_category(label)
+    if name not in _CUTLERY:
+        return []
+    bounds = _crop_bounds(image, box)
+    crop = image.crop(bounds)
+    if min(crop.size) < 14:
+        return []
+    scale = 640/max(crop.size)
+    crop = crop.resize(tuple(max(1, round(n*scale)) for n in crop.size), Image.Resampling.LANCZOS)
+    part = {"spoon": "bowl", "fork": "tines", "knife": "blade"}[name]
+    prompt = (f"Look closely at each utensil in this crop. List all distinct handle tips of {name}s as tight "
+              "small boxes relative to the whole crop, coordinates from 0 to 1000, left to right. For each trace "
+              f'the handle to its own {name} {part}. Return JSON {{"items":[{{"handle_tip_box":[x1,y1,x2,y2],'
+              f'"{part}_box":[x1,y1,x2,y2]}}]}}. A single {name} has exactly one handle tip. Give one row per '
+              f"real {name}, no extra rows. If the {part} is partly occluded, mark its visible part.")
+    try:
+        raw = query_image(crop, prompt, profile, timeout=13)
+    except LocalizationError:
+        return []
+    rows = raw.get("items") if isinstance(raw, dict) else raw
+    if not isinstance(rows, list):
+        return []
+    valid = []
+    for row in rows[:6]:
+        if not isinstance(row, dict):
+            continue
+        tip, head = _read_box(row.get("handle_tip_box")), _read_box(row.get(f"{part}_box"))
+        if not head or not tip:
+            continue
+        hx, hy = (head[0]+head[2])/2, (head[1]+head[3])/2
+        tx, ty = (tip[0]+tip[2])/2, (tip[1]+tip[3])/2
+        length = ((hx-tx)**2+(hy-ty)**2)**.5
+        if length < .30 or _coverage(tip, head) > .20:
+            continue
+        # Duplicate tips are common when the VLM repeats a detection. Overlapping heads are valid.
+        if any((_coverage(tip, seen_tip) > .45 or (tx-x)**2+(ty-y)**2 < (.13*length)**2)
+               and _coverage(head, seen_head) > .45 for seen_tip, seen_head, x, y, _ in valid):
+            continue
+        shape = (min(head[0],tip[0]),min(head[1],tip[1]),max(head[2],tip[2]),max(head[3],tip[3]))
+        ends = _within_crop((hx, hy, tx, ty), box)
+        obj = SceneObject(id=f"candidate-{len(valid)+1}", label=label, source="observed",
+                          bbox_uv=_within_crop(shape, box), point_uv=ends[:2], handle_uv=ends[2:])
+        valid.append((tip, head, tx, ty, obj))
+    return [entry[-1] for entry in valid]
+
+
+_NESTED_SPOONS = """Independently list all visible spoons from top to bottom (left to right when at the same height). Mark a precise tiny dot on the visible scoop material of each spoon and on the farthest visible segment of that SAME spoon's handle. For a partly hidden scoop use its exposed rim, not the top spoon. For a handle cut off by the photo use its visible tip inside the picture. Give ONLY JSON {"items":[{"whole_box":[left,top,right,bottom],"scoop_x":0,"scoop_y":0,"handle_x":0,"handle_y":0}]} with all coordinates as integers 0–1000 in this image. A single tool has one row. Never count a shadow, printed shape or soup bowl as a spoon."""
+
+_SPOON_PATCHES = """Mark a tiny square patch ON solid material, on each separately visible spoon. Sample in 3 places per tool: one patch on the exposed scoop/rim, a second at its narrow neck, a third patch at the farthest still-visible part of its handle. If an upper scoop covers the lower scoop, sample the lower scoop on the exposed band. Do not place a patch on the background or another spoon. Use tight small local boxes for the three patches (not the extent of the whole tool). Output only JSON {"items":[{"scoop_patch":[left,top,right,bottom],"neck_patch":[left,top,right,bottom],"handle_patch":[left,top,right,bottom],"tool_box":[left,top,right,bottom]}]}. Coordinates in 0-1000 on this crop. One row per actual spoon (wooden spoons and serving spoons count), no guesses."""
+
+
+def _nested_spoons(image: Image.Image, objects: list[SceneObject], profile: Profile) -> None:
+    """Inspect a supported local region for nested spoons whose ends are covered or cut by the frame."""
+    spoons = [o for o in objects if instance_category(o.label) == "spoon" and o.bbox_uv]
+    if len(spoons) > 1:
+        return
+    if spoons:
+        seed, margin = spoons[0], .18
+    else:
+        people = [o for o in objects if instance_category(o.label) in {"person", "woman", "man", "hand"} and o.bbox_uv]
+        bowls = [o for o in objects if instance_category(o.label) == "bowl" and o.bbox_uv
+                 and any(_coverage(o.bbox_uv, person.bbox_uv) > .025 for person in people)]
+        if not bowls:
+            return
+        seed, margin = max(bowls, key=lambda o: (o.bbox_uv[2]-o.bbox_uv[0])*(o.bbox_uv[3]-o.bbox_uv[1])), .45
+    x, y, r, b = seed.bbox_uv
+    w, h = r-x, b-y
+    region = (max(0.,x-margin*w), max(0.,y-margin*h), min(1.,r+margin*w), min(1.,b+margin*h))
+    crop = image.crop(_crop_bounds(image, region))
+    if min(crop.size) < 14 or max(high-low for low, high in crop.convert("RGB").getextrema()) < 12:
+        return
+    zoom = crop.resize(tuple(max(1,round(650*d/max(crop.size))) for d in crop.size), Image.Resampling.LANCZOS)
+    try:
+        raw = query_image(zoom, _NESTED_SPOONS, profile, timeout=25)
+    except LocalizationError:
+        return
+    rows = raw.get("items") if isinstance(raw, dict) else raw
+    if not isinstance(rows, list) or not 2 <= len(rows) <= 4:
+        return
+    traced = []
+    for row in rows:
+        if not isinstance(row, dict):
+            return
+        box = _read_box(row.get("whole_box"))
+        head = _coordinates([row.get("scoop_x"),row.get("scoop_y")], 2)
+        tip = _coordinates([row.get("handle_x"),row.get("handle_y")], 2)
+        if not box or not head or not tip:
+            return
+        traced.append((box, head, tip))
+    if any(dist(head, tip) < .187 for _,head,tip in traced):
+        # Some low-precision responses repeat the scoop as the tip. Request independent part patches.
+        try:
+            raw = query_image(crop.resize((560,560), Image.Resampling.LANCZOS), _SPOON_PATCHES, profile, timeout=20)
+        except LocalizationError:
+            return
+        rows = raw.get("items") if isinstance(raw, dict) else raw
+        if not isinstance(rows, list) or len(rows) != len(traced):
+            return
+        patches = []
+        for row in rows:
+            box = _read_box(row.get("tool_box")) if isinstance(row,dict) else None
+            tip = _read_box(row.get("handle_patch")) if isinstance(row,dict) else None
+            if not box or not tip:
+                return
+            patches.append((box,((tip[0]+tip[2])/2,(tip[1]+tip[3])/2)))
+        repaired = []
+        for box,head,tip in traced:
+            best = min(range(len(patches)),key=lambda i:sum(abs(a-b) for a,b in zip(box,patches[i][0])))
+            other,point = patches.pop(best)
+            if _coverage(box,other) < .60:
+                return
+            repaired.append((box,head,point) if dist(head, tip) < .187 else (box,head,tip))
+        traced = repaired
+    new = []
+    for box,head,tip in traced:
+        if dist(head, tip) < .187 or any(dist(tip, old_tip) < .03 and dist(head, old_head) < .15
+                                             for _,old_head,old_tip in new):
+            return
+        if not all(box[0] <= px <= box[2] and box[1] <= py <= box[3] for px,py in (head,tip)):
+            return
+        new.append((box,head,tip))
+    for i,(box,head,tip) in enumerate(new):
+        bounds = _within_crop(box, region)
+        points = _within_crop((*head,*tip), region)
+        if i == 0 and spoons:
+            spoons[0].bbox_uv, spoons[0].point_uv, spoons[0].handle_uv = bounds, points[:2], points[2:]
+        elif len(objects) < 9:
+            objects.append(SceneObject(id=f"object-{len(objects)+1}",label="spoon",source="observed",
+                bbox_uv=bounds, point_uv=points[:2], handle_uv=points[2:],
+                support_id=seed.support_id if spoons else seed.id))
+
+
+def _review_solid_points(image: Image.Image, objects: list[SceneObject], profile: Profile) -> None:
+    """Find visible interior points for touching instances, where a box center can land on its neighbor."""
+    for name in dict.fromkeys(instance_category(obj.label) for obj in objects):
+        if name in _CUTLERY or name not in {"cup", "bottle", "glass", "apple", "pear", "banana", "orange",
+                                           "bowl", "plate", "vase", "can", "book", "chair"}:
+            continue
+        siblings = [obj for obj in objects if instance_category(obj.label) == name and obj.bbox_uv]
+        if not any(_coverage(a.bbox_uv, b.bbox_uv) > .18 for i, a in enumerate(siblings) for b in siblings[i+1:]):
+            continue
+        prompt = (f"Locate every distinct {name} visible in this photograph, including partly occluded instances. "
+                  "Box the visible part only. Within each box mark a point on a clearly visible, unique surface "
+                  "of that particular object away from nearby instances and away from the shared occlusion edge. "
+                  'Return JSON {"instances":[{"box":[left,top,right,bottom],"point":[x,y]}]} with 0-1000 coordinates '
+                  "independently for each image dimension. Single subject means one row. Exclude visually different "
+                  "objects, reflections and printed pictures.")
+        try:
+            raw = query_image(image, prompt, profile, timeout=14)
+        except LocalizationError:
+            continue
+        hits = raw.get("instances") if isinstance(raw, dict) else raw
+        if not isinstance(hits, list):
+            continue
+        remaining = siblings.copy()
+        for hit in hits[:8]:
+            if not isinstance(hit, dict) or not remaining:
+                continue
+            box = _read_box(hit.get("box") or hit.get("bbox_2d"))
+            point = _coordinates(hit.get("point"), 2)
+            if not box or not point:
+                continue
+            item = min(remaining, key=lambda obj: sum(abs(a-b) for a, b in zip(box, obj.bbox_uv)))
+            l, t, r, b = item.bbox_uv
+            if not (l < point[0] < r and t < point[1] < b and _coverage(box, item.bbox_uv) > .65):
+                continue
+            # Reject a point surrounded by the other instance's exclusive box interior.
+            overlaps = [peer.bbox_uv for peer in siblings if peer is not item]
+            if any(a+.07*(c-a) < point[0] < c-.07*(c-a) and b+.07*(d-b) < point[1] < d-.07*(d-b)
+                   for a, b, c, d in overlaps):
+                continue
+            item.point_uv = point
+            remaining.remove(item)
+
+
+def _review_instances(image: Image.Image, objects: list[SceneObject], profile: Profile) -> None:
+    """Scan for omitted tools, and resolve overlapping proposals on their full-resolution joint crop."""
+    # A broad inventory often spends all its slots on plates, food and bowls before reaching a utensil.
+    proposals = []
+    if len(objects) >= 3:
+        try:
+            result = query_image(image, _UTENSIL_SWEEP, profile, timeout=18)
+            rows = result.get("utensils") if isinstance(result, dict) else result
+            if isinstance(rows, list):
+                proposals = _instance_rows(rows, 6)
+        except LocalizationError:
+            # A crowded full-frame response can repeat one box until it is truncated.
+            # Each overlapping half has its own coordinate frame and a shorter inventory.
+            tiles = ((0., 0., .55, 1.), (.45, 0., 1., 1.)) if image.width >= image.height else (
+                (0., 0., 1., .55), (0., .45, 1., 1.))
+            for tile in tiles:
+                try:
+                    compact = query_image(image.crop(_crop_bounds(image, tile)),
+                        "Locate each distinct eating utensil, also if partly cropped or overlapping. Use tight "
+                        'boxes of its whole visible length. Return at most six rows as JSON {"items":[["spoon",'
+                        "left,top,right,bottom]]}. Allowed labels spoon, fork, knife. Coordinates 0 to 1000. "
+                        "Empty if none.", profile, timeout=15)
+                except LocalizationError:
+                    continue
+                rows = compact.get("items") if isinstance(compact, dict) else compact
+                if isinstance(rows, list):
+                    proposals.extend((name, _within_crop(part, tile)) for name, part in _instance_rows(rows, 6))
+    groups = []
+    for item in objects:
+        if instance_category(item.label) in _CUTLERY and item.bbox_uv:
+            groups.append(([item], [], item.bbox_uv, instance_category(item.label)))
+    for name, box in proposals:
+        if instance_category(name) in _CUTLERY:
+            groups.append(([], [box], box, instance_category(name)))
+    # Group same-category boxes before inspecting native pixels. Two spoons can share almost their entire head.
+    merged = []
+    for members, hints, box, name in groups:
+        for i in range(len(merged)-1, -1, -1):
+            old, old_hints, extent, category = merged[i]
+            if category == name and _coverage(extent, box) >= .24:
+                del merged[i]
+                members = old + members
+                hints = old_hints + hints
+                box = (min(box[0],extent[0]),min(box[1],extent[1]),max(box[2],extent[2]),max(box[3],extent[3]))
+        merged.append((members, hints, box, name))
+    for members, hints, box, name in merged[:4]:
+        candidates = utensil_instances(image, box, profile, name)
+        expected = max(len(hints), len(members))
+        if expected >= 2 and len(candidates) < expected:
+            # Inspect a border around tightly cropped heads or handles before deciding two proposals are one.
+            w, h = box[2]-box[0], box[3]-box[1]
+            padded = (max(0.,box[0]-.15*w), max(0.,box[1]-.15*h),
+                      min(1.,box[2]+.15*w), min(1.,box[3]+.15*h))
+            wider = utensil_instances(image, padded, profile, name)
+            if len(wider) > len(candidates):
+                candidates = wider
+        if not candidates or len(candidates) == len(members) == 1:
+            continue
+        if len(candidates) < len(members):
+            continue
+        pending = list(members)
+        for candidate in sorted(candidates, key=lambda item: item.handle_uv):
+            if pending:
+                # Preserve IDs and relations established by dish inspection.
+                current = min(pending, key=lambda other: sum(abs(a-b) for a, b in zip(
+                    candidate.bbox_uv, other.bbox_uv)))
+                pending.remove(current)
+                current.bbox_uv, current.point_uv, current.handle_uv = (
+                    candidate.bbox_uv, candidate.point_uv, candidate.handle_uv)
+            elif len(objects) < 9:
+                support = members[0].support_id if members else next((obj.support_id for obj in objects
+                    if obj.support_id == "base"), None)
+                objects.append(candidate.model_copy(update={"id": f"object-{len(objects)+1}", "support_id": support}))
+
+
 def _inspect_dishes(image: Image.Image, objects: list[SceneObject], profile: Profile) -> None:
-    dishes = [item for item in objects if _category(item.label) in {"plate", "bowl", "platter"}
+    dishes = [item for item in objects if instance_category(item.label) in {"plate", "bowl", "platter"}
               and min((item.bbox_uv[2]-item.bbox_uv[0])*image.width,
                       (item.bbox_uv[3]-item.bbox_uv[1])*image.height) >= 24]
     if not dishes:
@@ -312,7 +583,7 @@ def _inspect_dishes(image: Image.Image, objects: list[SceneObject], profile: Pro
             continue
         label = " ".join(row[1].split())[:40]
         candidate = _read_box(row[2:])
-        if not label or candidate is None or _category(label) in {"plate", "bowl", "platter", "table", "surface"}:
+        if not label or candidate is None or instance_category(label) in {"plate", "bowl", "platter", "table", "surface"}:
             continue
         dish, tile = dishes[row[0]-1], tiles[row[0]-1]
         pixels = tuple(v*n for v, n in zip(candidate, panel.size*2))
@@ -321,7 +592,7 @@ def _inspect_dishes(image: Image.Image, objects: list[SceneObject], profile: Pro
             continue
         crop_box = tuple(max(0., min(1., (v-tile[i%2])/(tile[2+i%2]-tile[i%2]))) for i, v in enumerate(pixels))
         box = _within_crop(crop_box, dish.bbox_uv)
-        matches = [item for item in objects if _category(item.label) == _category(label)
+        matches = [item for item in objects if instance_category(item.label) == instance_category(label)
                    and _coverage(box, item.bbox_uv) >= .65]
         if matches:
             if len(matches) == 1:
@@ -353,7 +624,7 @@ def _inspect_dishes(image: Image.Image, objects: list[SceneObject], profile: Pro
             verified = _within_crop(local, dish.bbox_uv)
             if _coverage(box, verified) < .65 or len(objects) >= 6:
                 continue
-            if any(_category(old.label) == _category(label) and _coverage(verified, old.bbox_uv) > .65 for old in objects):
+            if any(instance_category(old.label) == instance_category(label) and _coverage(verified, old.bbox_uv) > .65 for old in objects):
                 continue
             item = SceneObject(id=f"object-{len(objects)+1}", label=label, source="observed",
                                bbox_uv=verified, support_id=dish.id)
@@ -405,7 +676,7 @@ def plan_local_scene(image: Image.Image, profile: Profile, supplement: str = "",
     surfaces = [Surface(id="base", kind=base, source="observed" if visible_base else "inferred")] if (
         base and (visible_base or kind in ("indoor", "tabletop"))) else []
     objects = []
-    limit = 1 if kind == "object" else 4
+    limit = 1 if scene_type == "object" else 4
     if kind != "uncertain":
         rows = _instance_rows(result["items"], limit)
         if kind == "tabletop" and len(result["items"]) >= limit and len(rows) < limit:
@@ -427,6 +698,11 @@ def plan_local_scene(image: Image.Image, profile: Profile, supplement: str = "",
             objects.append(item)
     if kind == "tabletop":
         _inspect_dishes(image, objects, profile)
+        _review_instances(image, objects, profile)
+    if scene_type != "object" and kind in ("tabletop", "indoor", "object"):
+        _nested_spoons(image, objects, profile)
+    if kind in ("tabletop", "object"):
+        _review_solid_points(image, objects, profile)
     if not objects and kind in ("object", "tabletop"):
         raise PlanningError("本地模型未能定位主要物体。请换一张主体轮廓更清楚的照片，或导入规划 JSON。")
     if kind == "outdoor" and not surfaces:

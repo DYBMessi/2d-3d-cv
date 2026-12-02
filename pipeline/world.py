@@ -21,18 +21,34 @@ from .depth_edges import repair_depth_edges
 from .fruit_asset import fit_fruit_asset
 from .plate_asset import dish_clearance, fit_plate_asset, is_round_plate, is_table_plate
 from .run import Pipeline, Result
-from .scene_plan import Assumption, SceneObject, ScenePlan
-from .spoon_asset import fit_spoon_asset, is_spoon
+from .scene_plan import Assumption, SceneObject, ScenePlan, instance_category
+from .spoon_asset import complete_shared_bowl, fit_spoon_asset, is_spoon
 from .tree_asset import fit_tree_asset
 from .vlm import Target
 from .world_assets import object_asset, paint, surface_color
-from .world_occlusion import align_occlusion, align_visible_depth, complete_tree_occlusions
+from .world_occlusion import align_observed_tools, align_occlusion, align_visible_depth, complete_tree_occlusions, nest_spoon_pair
 
 
 _FLOOR = {"floor", "ground", "terrain", "road", "tabletop", "地面", "地板", "地形", "桌面", "道路"}
 _WALL = {"wall", "墙", "墙面"}
 _SIDE_AXES = {"left": (0, 0), "right": (0, 1), "far": (2, 0), "near": (2, 1)}
 _FLAT_TOOL = re.compile(r"\b(?:scissors|shears|door key|house key)\b|剪刀|剪子|钥匙", re.IGNORECASE)
+_FORK = re.compile(r"\b(?:(?:dinner|dessert|salad|table|metal|small|silver|plastic|wooden) )*forks?\b|叉子|餐叉|小叉|银叉|叉柄", re.I)
+
+
+def _fork_outline(label, mask):
+    if not _FORK.search(label) or re.search(r"holder|rack|tuning|garden|pitchfork|forklift|叉车|叉架", label, re.I):
+        return None
+    components, labels, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8))
+    if components < 2:
+        return None
+    body = labels == 1 + stats[1:, cv2.CC_STAT_AREA].argmax()
+    points = np.column_stack(np.nonzero(body))
+    if len(points) < max(40, .68*mask.sum()):
+        return None
+    _, axes = np.linalg.eigh(np.cov(points.T))
+    short, long = np.ptp(np.quantile(points @ axes, [.015,.985], axis=0), axis=0)
+    return body if long >= 24 and long > 2.2 * max(1.,short) else None
 
 
 def selected_object_plan(result: Result) -> ScenePlan:
@@ -111,6 +127,34 @@ def _box_mask(box, shape):
     return result
 
 
+def _sibling_points(item, objects, shape):
+    """Keep competing visible parts apart while leaving shared, ambiguous pixels unconstrained."""
+    box = np.asarray(item.bbox_uv)
+    scale = np.asarray(shape[::-1])
+    size = box[2:]-box[:2]
+    own = tuple(point for point in (item.point_uv, item.handle_uv) if point is not None)
+    positive = own or (tuple(.5*(box[:2]+box[2:])),)
+    radius = max(3., .075*np.linalg.norm(size*scale))
+    negative = []
+    for peer in objects:
+        if peer.id == item.id or not peer.bbox_uv or instance_category(peer.label) != instance_category(item.label):
+            continue
+        other = np.asarray(peer.bbox_uv)
+        overlap = np.minimum(box[2:], other[2:]) - np.maximum(box[:2], other[:2])
+        if np.any(overlap <= 0):
+            continue
+        hints = [p for p in (peer.handle_uv, peer.point_uv) if p is not None]
+        if not hints:
+            # A center inferred from a neighboring box can be on the foreground instance.
+            center = .5*(other[:2]+other[2:])
+            if np.any(center < box[:2]) or np.any(center > box[2:]):
+                hints.append(tuple(center))
+        for point in hints:
+            if all(np.linalg.norm((np.asarray(point)-p)*scale) > radius for p in (*positive,*negative)):
+                negative.append(point)
+    return positive, tuple(negative)
+
+
 def _surface_hint(surfaces, shape):
     h, w = shape
     mask = Image.new("1", (w, h))
@@ -122,7 +166,8 @@ def _surface_hint(surfaces, shape):
     return np.asarray(mask, dtype=bool)
 
 
-def _silhouette_mesh(camera: Camera, mask: np.ndarray, *, flat_support: float | None = None) -> trimesh.Trimesh | None:
+def _silhouette_mesh(camera: Camera, mask: np.ndarray, *, flat_support: float | None = None,
+                     utensil_relief: bool = False) -> trimesh.Trimesh | None:
     """Close a colored, camera-aligned depth surface using the local silhouette width."""
     rows, columns = np.nonzero(mask)
     if len(rows) < 12:
@@ -160,13 +205,15 @@ def _silhouette_mesh(camera: Camera, mask: np.ndarray, *, flat_support: float | 
     # Fill volume along the view rays. A narrow trunk receives less thickness than its crown.
     radius = distance_transform_edt(np.pad(crop, 1))[1:-1, 1:-1][rows*stride, columns*stride]
     thickness = np.clip((1.8*radius+.5)/frame.intrinsics[0, 0], .002, .30)*depth
-    if flat_support is not None:
+    if flat_support is not None or utensil_relief:
         # Preserve blade and finger-hole boundaries. Intersect the silhouette
         # with the support plane when it is visible across the entire tool.
         gauge = .026*np.linalg.norm(np.ptp(rays*depth[:, None], axis=0))
-        underside = np.divide(flat_support, rays[:, 1], out=np.zeros(len(rays)), where=np.abs(rays[:, 1]) > .08)
+        underside = np.zeros(len(rays))
+        if flat_support is not None:
+            np.divide(flat_support, rays[:, 1], out=underside, where=np.abs(rays[:, 1]) > .08)
         median_depth = np.median(depth)
-        if np.all((underside > .35*median_depth) & (underside < 2.3*median_depth)) and flat_support < -gauge:
+        if flat_support is not None and flat_support < -gauge and np.all((underside > .35*median_depth) & (underside < 2.3*median_depth)):
             depth = underside*(1+gauge/flat_support)
             thickness = underside-depth
         else:
@@ -179,6 +226,14 @@ def _silhouette_mesh(camera: Camera, mask: np.ndarray, *, flat_support: float | 
             coef = np.linalg.lstsq(design[good], inv[good], rcond=None)[0]
             depth = 1/np.clip(design@coef, .6/median_depth, 1.6/median_depth)
             thickness = np.full_like(depth, gauge)
+        if utensil_relief:
+            # Fit the visible metal to its own depth plane. Wider sections can form a
+            # basin while handles stay thin. Through-holes retain their boundaries.
+            wide = max(2., float(np.quantile(radius,.98)))
+            span = wide*median_depth/frame.intrinsics[0,0]
+            inner = np.clip(radius/wide,0.,1.)
+            depth += .32*span*inner**1.5
+            thickness = np.minimum(thickness, max(.0015*median_depth,.075*span))
     vertices = np.vstack((rays*depth[:, None], rays*(depth+thickness)[:, None]))
     edges = front[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2)
     _, groups, frequencies = np.unique(np.sort(edges, axis=1), axis=0, return_inverse=True, return_counts=True)
@@ -497,7 +552,8 @@ def _place_plated_food(mesh, camera, mask, dish, plate_mask, label, visible_shap
 
 
 def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, directory: Path, *,
-                        selected: Result | None = None, generator: AssetGenerator | None = None):
+                        selected: Result | None = None, generator: AssetGenerator | None = None,
+                        instance_outlines: dict[str,np.ndarray] | None = None):
     if plan.scene_type == "uncertain":
         raise ValueError("当前照片缺少可靠的空间线索，可查看场景规划。")
     if not plan.objects and plan.scene_type in ("object", "tabletop"):
@@ -511,7 +567,9 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
     distance = float(np.median(frame.depth[frame.valid]))
     masks = {}
     shape_masks = {}
+    instance_hints = {}
     floor_hint = frame.valid.copy()
+    instance_outlines = instance_outlines or {}
     for item in plan.objects:
         if selected is not None:
             mask = selected.target_mask & frame.valid
@@ -520,6 +578,13 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
             continue
         if not item.bbox_uv:
             continue
+        if item.id in instance_outlines:
+            observed = cv2.resize(instance_outlines[item.id].astype(np.uint8),frame.depth.shape[::-1],
+                                  interpolation=cv2.INTER_NEAREST).astype(bool) & frame.valid
+            if observed.sum() >= 12:
+                masks[item.id] = shape_masks[item.id] = observed
+                floor_hint &= ~observed
+                continue
         x0, y0, x1, y1 = item.bbox_uv
         target = Target(item.label, item.point_uv or ((x0+x1)/2, (y0+y1)/2), item.bbox_uv)
         box = _box_mask(item.bbox_uv, frame.depth.shape)
@@ -527,7 +592,14 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         if method != "studio-contour":
             mask = mask & box
         mask = mask & frame.valid
-        if item.point_uv and item.handle_uv and is_spoon(item.label, item.visible_shape):
+        positive, negative = _sibling_points(item, plan.objects, frame.depth.shape)
+        separated = None
+        if negative and hasattr(pipeline, "separate_instance_mask"):
+            separated = pipeline.separate_instance_mask(image, frame, target, mask, positive, negative)
+            if separated is not None:
+                mask = separated & frame.valid
+                instance_hints[item.id] = {"positive_uv": positive, "negative_uv": negative}
+        if separated is None and item.point_uv and item.handle_uv and is_spoon(item.label, item.visible_shape):
             refine = getattr(pipeline, "refine_spoon_mask", None)
             if refine is not None:
                 candidate = refine(image, frame, target, mask, (item.point_uv, item.handle_uv))
@@ -633,14 +705,34 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         asset_rgb = completion.rgb if completion else frame.rgb
         support_height = supporting.get(item.support_id, centers[item.id][1] if plan.scene_type == "object" else floor)
         cup, plate, tree = None, None, None
-        spoon = fit_spoon_asset(item.label, camera, shape_mask, support_height if item.support_id else None,
-                                bowl_uv=item.point_uv, handle_uv=item.handle_uv, material=item.material,
-                                visible_shape=item.visible_shape, supporting_dishes=dishes.values())
+        spoon_options = dict(bowl_uv=item.point_uv, handle_uv=item.handle_uv, material=item.material,
+                             visible_shape=item.visible_shape, supporting_dishes=dishes.values())
+        seat = support_height if item.support_id else None
+        spoon = fit_spoon_asset(item.label, camera, shape_mask, seat, **spoon_options)
+        shared_bowl = None
+        if item.point_uv and item.handle_uv and shape_mask is not None and is_spoon(item.label):
+            for peer in plan.objects:
+                if (peer.id == item.id or peer.support_id != item.support_id or not is_spoon(peer.label)
+                        or not peer.point_uv or not peer.handle_uv or peer.id not in shape_masks):
+                    continue
+                inferred = complete_shared_bowl(shape_mask, item.point_uv, item.handle_uv, shape_masks[peer.id],
+                                                 peer.point_uv, peer.handle_uv)
+                if inferred is not None:
+                    # A visible crescent can itself pass the broad-head shape test.
+                    # Complete it only if the neighbouring rim restores substantial area.
+                    if spoon is not None and np.count_nonzero(inferred & ~shape_mask) < .12*shape_mask.sum():
+                        continue
+                    candidate = fit_spoon_asset(item.label, camera, inferred, seat, **spoon_options)
+                    if candidate is not None:
+                        spoon = candidate
+                        shared_bowl = peer.id
+                        break
         fruit = fit_fruit_asset(item.label, camera, shape_mask, support_height if item.support_id else None,
                                 visible_shape=item.visible_shape)
         mesh = None
         dish_label = is_table_plate(item.label, item.visible_shape)
         cup_label = is_cup(item.label, item.visible_shape)
+        fork = _fork_outline(item.label, shape_mask) if shape_mask is not None else None
         if spoon is not None:
             mesh, geometry = spoon.mesh, "spoon-profile"
         elif fruit is not None:
@@ -654,8 +746,14 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
             cup = fit_cup_asset(item.label, frame.rgb, shape_mask, color)
             if cup is not None:
                 mesh, geometry = cup.mesh, "cup-profile"
-        elif _FLAT_TOOL.search(item.label) and shape_mask is not None:
-            mesh = _silhouette_mesh(camera, shape_mask, flat_support=support_height)
+        elif shape_mask is not None and (instance_category(item.label) in {"spoon", "ladle"}
+                                         or is_spoon(item.label, item.visible_shape)):
+            # A hand, food or the frame can interrupt the rim or handle. An
+            # unconstrained image-to-mesh estimate may move these narrow parts.
+            mesh = _silhouette_mesh(camera, shape_mask, utensil_relief=True)
+            geometry = "observed-utensil-shell"
+        elif shape_mask is not None and (_FLAT_TOOL.search(item.label) or fork is not None):
+            mesh = _silhouette_mesh(camera, fork if fork is not None else shape_mask, flat_support=support_height)
             geometry = "flat-tool"
         if mesh is None and (shape_mask is not None or not (dish_label or cup_label)):
             if generator is not None and asset_mask is not None:
@@ -688,7 +786,7 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         depth_alignment = None
         if geometry == "silhouette":
             used_silhouette = True
-        elif plate is None and fruit is None and spoon is None and geometry != "flat-tool":
+        elif plate is None and fruit is None and spoon is None and geometry not in {"flat-tool","observed-utensil-shell"}:
             depth_width_limit = None
             if geometry == "template":
                 yaw = _object_yaw(item.facing, centers[item.id], centers)
@@ -711,11 +809,18 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         scene.add_geometry(mesh, node_name=f"object {item.id}", geom_name=f"object {item.id}")
         supporting[item.id] = plate.support_height if plate is not None else mesh.bounds[1, 1]
         details.append({
-            "id": item.id, "label": item.label, "source": item.source, "visible_faces": len(mesh.faces),
+            "id": item.id, "label": item.label, "instance_category": instance_category(item.label),
+            "source": item.source, "visible_faces": len(mesh.faces),
             "geometry": geometry, **_asset_position(camera, mesh),
             "support_id": item.support_id, "yaw_degrees": math.degrees(yaw),
             "in_front_of": item.in_front_of,
         })
+        if item.id in instance_hints:
+            details[-1]["instance_hints"] = instance_hints[item.id]
+        if item.id in instance_outlines:
+            details[-1]["outline_source"] = "instance-detector"
+        if shared_bowl is not None:
+            details[-1]["bowl_outline_inferred_from"] = shared_bowl
         if tree is not None:
             details[-1].update(crown_form=tree.crown_form, crown_depth_ratio=tree.depth_ratio)
         if cup is not None:
@@ -753,7 +858,25 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
             table_mesh.vertices = coordinates
 
     occlusion_checks = []
+    measured_tools = {obj["id"]:shape_masks[obj["id"]] for obj in details if "outline_source" in obj}
+    blockers = [obj["id"] for obj in details if obj["id"] not in measured_tools
+                and obj["geometry"] in (ASSET_MODEL_NAME,"template") and obj["source"]=="observed"]
+    layer_scales = align_observed_tools(camera, scene.geometry, measured_tools, blockers)
     fitted_ids = set()
+    spoon_ids = {item["id"] for item in details if item["geometry"] == "spoon-profile"}
+    spoons = [item for item in plan.objects if item.id in spoon_ids and item.point_uv and item.handle_uv]
+    spoon_layers = []
+    inferred_from = {obj["id"]: obj["bowl_outline_inferred_from"] for obj in details if "bowl_outline_inferred_from" in obj}
+    for i, first in enumerate(spoons):
+        for second in spoons[i+1:]:
+            if first.support_id != second.support_id or first.id in fitted_ids or second.id in fitted_ids:
+                continue
+            ids = (first.id,second.id)
+            pair = nest_spoon_pair(camera, [scene.geometry[f"object {key}"] for key in ids],
+                                   (first,second), [shape_masks[key] for key in ids], inferred_from)
+            if pair:
+                spoon_layers.append(pair)
+                fitted_ids.update(ids)
     for item in details:
         if "occluded_by" not in item:
             continue
@@ -771,7 +894,7 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
                 warnings.append(f"「{item['label']}」的重叠区域在原视角中仍有摆位偏差。")
     for item in details:
         mesh = scene.geometry[f"object {item['id']}"]
-        if item["id"] in fitted_ids:
+        if item["id"] in fitted_ids or item["id"] in layer_scales:
             item.update(_asset_position(camera, mesh))
         if "plate_depth_fit" in item or "crown_form" in item or item["geometry"] in ("cup-profile", "plate-profile", "fruit-profile", "spoon-profile"):
             # Cache smooth normals for the GLB exporter after the final placement.
@@ -794,6 +917,8 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         warnings.append("勺碗、勺颈和扁柄来自同一条可见轮廓，凹深、薄壁和裁出画面的柄尾由单图估计。")
     if any(item["geometry"] == "flat-tool" for item in details):
         warnings.append("扁平工具保留照片中的外沿与开孔，厚度按工具尺寸估计。")
+    if any(item["geometry"] == "observed-utensil-shell" for item in details):
+        warnings.append("部分餐具的可见轮廓间断或带孔，依照原照投影及局部深度生成薄壳，凹深和壁厚为估计值。")
     for i, data in enumerate(details):
         lo, hi = np.asarray(data["bounds"])
         for other in details[:i]:
@@ -818,7 +943,7 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         "camera": {"rotation": rotation.tolist(), "fov_y": fov_y, "aspect": image.width/image.height,
                    "intrinsics_uv": intrinsics_uv},
         "scale_reference": distance, "bounds": bounds.tolist(), "objects": details,
-        "occlusion_checks": occlusion_checks,
+        "occlusion_checks": occlusion_checks, "spoon_layers": spoon_layers, "observed_tool_depth_scales":layer_scales,
         "mesh_faces": int(sum(len(geometry.faces) for geometry in scene.geometry.values())),
     }
     scene.metadata["world"] = metadata

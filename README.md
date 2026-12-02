@@ -14,7 +14,30 @@ Upload a photo, name an object in Chinese, and rotate its colored point cloud in
 
 Select the spoon in the scene to compare its bowl and handle with the original photo crop. Rotate the spoon to inspect the hollow, then switch back to the full table to see where it rests. The same control lets you inspect the mug handle or a plate rim. [Spoon comparison](eval/spoon-comparison.jpg) · [Pastry and plate placement](eval/plated-food.jpg) · [Cup and plate comparison](eval/tableware-repair.jpg)
 
-Across seven spoon photographs, the lightweight profile passed the shape checks on 6/7 full scenes and 5/7 selected objects. On the two final held-out photos, it passed 1/2 and 1/2 respectively. [Per-photo evaluation](eval/spoon_checks.json)
+In the preceding release, across seven spoon photographs, the lightweight profile passed the shape checks on 6/7 full scenes and 5/7 selected objects. On the two final held-out photos, it passed 1/2 and 1/2 respectively. [Per-photo evaluation](eval/spoon_checks.json)
+
+## Similar objects and occlusion
+
+Choose **交叠银勺** (stacked spoons), open **单图生成 3D 场景**, and click **从照片生成整场景**. Select a spoon in the object list. A marker in the photo identifies its handle. **放大物体** shows that mesh on its own; switch back to the full scene to check which bowl covers the other. Try **木勺** (wooden spoon), **前后两杯** (overlapping cups), or upload a photo and describe the object by color, handle direction or position.
+
+![The original stacked spoons and the two meshes selected separately in the browser](eval/utensil-instances.jpg)
+
+A crop around a hand or dish helps the local model count utensils. Mask R-CNN proposes visible instances at several scales, and SAM 2 refines their outlines. The program fits each mesh separately and checks whether a modeled sink or pan hides metal that is visible in the photo. If a single spoon and a fork share a bounding box, the system checks which handle each model found before adding a second spoon. The covered part of the lower spoon is inferred from its visible rim and the neighboring bowl. Model setup downloads the detector (177 MiB). [Torchvision model card](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.detection.maskrcnn_resnet50_fpn_v2.html)
+
+The first revision recovered the original wooden spoon and separated the original stacked pair, yet failed all **five new two-spoon scenes** in its first held-out test. We used those cases to diagnose missing utensils and incorrect depth order. We then froze the second revision and tested it on **ten other COCO val2017 photos**, including five spoon pairs and one fork pair. Each full-scene pass requires two **different** meshes to match both visible reference outlines.
+
+| Ten newly held-out photos | Selected object, first → final | Both objects in scene, first → final | Spoon pairs in scene, first → final |
+| --- | ---: | ---: | ---: |
+| Lightweight (8B) | 4/10 → 4/10 | 0/10 → 1/10 | 0/5 → 1/5 |
+| Lab (27B) | 4/10 → 6/10 | 1/10 → 2/10 | 0/5 → 1/5 |
+
+The final lab scene passed on two of ten photos, including one of the five spoon pairs. In the fork photo both meshes matched when viewed on their own, yet the assembled scene hid too much of one fork. Automatic assembly on unfamiliar photos remains unreliable.
+
+![Visible reference, previous scene, final isolated meshes and final assembled scene on other photographs](eval/instance-validation.jpg)
+
+Try the same uploads in the web app. These original photographs show a successful spoon pair, a fork pair that failed in the scene, and an apple hidden behind another. [V03 spoons](https://s3.amazonaws.com/images.cocodataset.org/val2017/000000088040.jpg) · [V06 forks](https://s3.amazonaws.com/images.cocodataset.org/val2017/000000017714.jpg) · [V10 apples](https://s3.amazonaws.com/images.cocodataset.org/val2017/000000537506.jpg)
+
+[Ten held-out cases and scores](eval/instance_followup.json) · [First 18 photos, original cases and all three revisions](eval/instance_checks.json) · [Earlier cross-photo contact sheet](eval/instance-pairs.jpg) · [Existing photo controls](eval/instance_controls.json)
 
 ## Run locally
 

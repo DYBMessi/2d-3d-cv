@@ -14,6 +14,7 @@ from PIL import Image
 from pipeline.asset_model import AssetGenerator, NAME as ASSET_MODEL_NAME
 from pipeline.run import Pipeline, read_image
 from pipeline.scene_detail import refine_local_scene
+from pipeline.scene_instances import associate_tools
 from pipeline.scene_plan import Assumption, PlanningError, SCENE_TYPES, ScenePlan, plan_local_scene, read_scene_plan, request_scene_plan
 from pipeline.surface_cloud import write_surface_cloud
 from pipeline.world import build_planned_world, selected_object_plan
@@ -33,6 +34,7 @@ class ReviewedPlan:
     inputs: tuple[str, str, str, str | None, str]
     plan: ScenePlan
     source: str
+    outlines: dict
 
 
 def plan_inputs(photo, supplement, kind, saved_plan, planner):
@@ -96,6 +98,12 @@ def world_controls(pipeline: Pipeline, workspace: Path, photo: gr.Image, selecti
             summary += "\n\n补全与待确认项\n" + "\n".join(item.reason for item in plan.assumptions)
         return path, summary
 
+    def review_tools(image, plan, source):
+        if source == "导入规划" or plan.scene_type == "uncertain":
+            return plan, {}
+        from pipeline.instance_detector import detect
+        return associate_tools(plan, detect(image, masker=pipeline.masker), allow_add=True)
+
     def analyze(item, supplement, kind, saved_plan, planner, progress=gr.Progress()):
         path = item.get("path") if isinstance(item, dict) else item
         if not path:
@@ -104,10 +112,11 @@ def world_controls(pipeline: Pipeline, workspace: Path, photo: gr.Image, selecti
             start = perf_counter()
             image, _ = read_image(path)
             plan, source = prepare_plan(image, supplement, kind, saved_plan, planner, progress)
+            plan, outlines = review_tools(image, plan, source)
             output = workspace / uuid4().hex
             output.mkdir()
             plan_file, summary = save_plan(plan, source, output)
-            review = ReviewedPlan(plan_inputs(path, supplement, kind, saved_plan, planner), plan, source)
+            review = ReviewedPlan(plan_inputs(path, supplement, kind, saved_plan, planner), plan, source, outlines)
             return f"分析完成 · {source} · {perf_counter()-start:.2f} 秒", summary, str(plan_file), review
         except (ValueError, OSError, PlanningError) as error:
             return f"照片分析失败。{error}", "", None, None
@@ -124,11 +133,14 @@ def world_controls(pipeline: Pipeline, workspace: Path, photo: gr.Image, selecti
             if selected is not None:
                 source = "已选目标"
                 plan = selected_object_plan(selected)
+                outlines = {}
             elif reviewed and reviewed.inputs == plan_inputs(path, supplement, kind, saved_plan, planner):
                 plan = reviewed.plan
                 source = f"{reviewed.source}（复用已分析规划）"
+                outlines = reviewed.outlines
             else:
                 plan, source = prepare_plan(image, supplement, kind, saved_plan, planner, progress)
+                plan, outlines = review_tools(image, plan, source)
             planned = perf_counter()
             output = workspace / uuid4().hex
             output.mkdir()
@@ -138,7 +150,8 @@ def world_controls(pipeline: Pipeline, workspace: Path, photo: gr.Image, selecti
                 progress(.60, desc=f"{ASSET_MODEL_NAME} 正在根据照片生成物体网格")
             else:
                 progress(.60, desc="校准布局并组装三角网格")
-            glb, metadata = build_planned_world(pipeline, image, focal, plan, output, selected=selected, generator=generator)
+            glb, metadata = build_planned_world(pipeline, image, focal, plan, output, selected=selected,
+                                                generator=generator, instance_outlines=outlines)
             now = perf_counter()
             count = len(metadata["objects"])
             if metadata["warnings"]:

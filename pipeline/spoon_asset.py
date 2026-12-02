@@ -17,15 +17,20 @@ _OTHER = re.compile(r"fork|spork|ladle|slotted|measur|spatula|scoop|rest\b|holde
 
 
 def is_spoon(label, visible_shape=None):
-    if _OTHER.search(label) or re.search(r"slotted|perforated|漏勺|镂空|带孔|勺面有孔",
-                                         visible_shape or "", re.I):
+    if re.search(r"slotted|perforated|漏勺|镂空|带孔|勺面有孔", visible_shape or "", re.I):
+        return False
+    if re.search(r"[\u3400-\u9fff]", label):
+        # Chinese grounding labels often start with a description of the head or
+        # handle. The final noun names the object; earlier nouns can be references.
+        noun = label.rsplit("的", 1)[-1].strip()
+        return (not _OTHER.search(noun) and
+                re.search(r"(?:勺[子儿]?|汤匙|湯匙|调羹|餐匙|茶匙)$", noun) is not None)
+    if _OTHER.search(label):
         return False
     found = _NAME.search(label)
     if not found:
         return False
     # Distinguish a spoon from the bowl or plate mentioned next to it.
-    if re.search(r"[\u3400-\u9fff]", label):
-        return label[found.end():].strip() in ("", "子", "儿")
     return bool(re.match(r"^(?:$|\s+(?:on|in|with|near|next|beside|under|at|to|lying|resting)\b)",
                          label[found.end():], re.I)) and not re.search(
                              r"\b(?:cup|bowl|plate|knife|fork)\s+(?:and|with|beside|near)\s+", label[:found.start()], re.I)
@@ -118,6 +123,146 @@ def supports_spoon_mask(mask, bowl_uv=None, handle_uv=None):
     if mask is None or np.count_nonzero(mask) < 80:
         return False
     return _outline(mask, bowl_uv, handle_uv) is not None
+
+
+def trace_spoon_handle(mask, bowl_uv, handle_uv, competing_uv):
+    """Follow one continuous visible handle away from a shared bowl."""
+    size = np.array(mask.shape[::-1])
+    bowl, tip = np.asarray([bowl_uv, handle_uv]) * (size - 1)
+    length = np.linalg.norm(tip - bowl)
+    if length < 14 or not mask.any():
+        return mask
+    along = (tip - bowl) / length
+    across = np.array([-along[1], along[0]])
+    others = np.asarray(competing_uv) * (size - 1) - bowl
+    if not np.any((others @ along > .3 * length) & (np.abs(others @ across) < .85 * length)):
+        return mask
+    axes = np.stack([along, across])
+    xy = np.column_stack(np.nonzero(mask)[::-1])
+    rotated = (xy - bowl) @ axes.T
+    lower = np.floor(rotated.min(axis=0)) - 2
+    canvas = np.ceil(rotated.max(axis=0) - lower).astype(int) + 2
+    transform = np.column_stack((axes, -axes @ bowl - lower))
+    profile = cv2.warpAffine(mask.astype(np.uint8), transform, tuple(canvas), flags=cv2.INTER_NEAREST)
+    spans = cv2.morphologyEx(profile, cv2.MORPH_CLOSE, np.ones((3, 1), np.uint8))
+    # Keep the bowl intact. Trace from the identified handle in both directions
+    # so that a second prong cannot pull the path across a gap between utensils.
+    neck_side = int(np.clip(.15 * length - lower[0], 0, canvas[0] - 1))
+    tip_col = int(np.clip(round(length - lower[0]), neck_side, canvas[0] - 1))
+    for columns in (range(tip_col, neck_side - 1, -1), range(tip_col, canvas[0])):
+        center = -lower[1]
+        for column in columns:
+            filled = np.r_[False, spans[:, column].astype(bool), False]
+            intervals = np.flatnonzero(np.diff(filled)).reshape(-1, 2)
+            intervals = intervals[np.diff(intervals, axis=1).ravel() >= max(1., .012 * length)]
+            if not len(intervals):
+                continue
+            midlines = intervals.mean(axis=1)
+            delta = np.maximum(np.maximum(intervals[:, 0]-center, center-intervals[:, 1]), 0.)
+            i = np.argmin(delta + .15 * np.abs(midlines-center))
+            low, high = intervals[i]
+            center = .55 * center + .45 * midlines[i]
+            profile[:low, column] = profile[high:, column] = 0
+    restored = cv2.warpAffine(profile, cv2.invertAffineTransform(transform), tuple(size),
+                              flags=cv2.INTER_NEAREST).astype(bool) & mask
+    if .32 * mask.sum() <= restored.sum() < .97 * mask.sum():
+        return restored
+    return mask
+
+
+def separate_bowl_rim(rgb, mask, bowl_uv, handle_uv, competing_uv):
+    """Separate a scoop from a larger reflective surface surrounding its visible rim."""
+    from scipy.ndimage import distance_transform_edt
+
+    outline = _outline(mask, bowl_uv, handle_uv)
+    if outline is None:
+        return None
+    curve, _, widths, peak, _, _ = outline
+    size = np.asarray(mask.shape[::-1])
+    head, tip = np.asarray([bowl_uv, handle_uv]) * (size-1)
+    length = np.linalg.norm(tip-head)
+    if (length < 35 or widths[peak] < .39*length or
+            np.linalg.norm(curve[peak]-head) > .17*length):
+        return None
+    head = .65*curve[peak] + .35*head
+    along = (tip-head)/np.linalg.norm(tip-head)
+    across = np.array([-along[1], along[0]])
+    gray = cv2.GaussianBlur(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), (3,3), .7)
+    edge = cv2.Canny(gray,38,105) != 0
+    if not edge.any():
+        return None
+    distance, nearest = distance_transform_edt(~edge, return_indices=True)
+    gradients = np.stack([cv2.Sobel(gray,cv2.CV_32F,dx,dy) for dx,dy in ((1,0),(0,1))], axis=-1)
+    gradients = gradients[tuple(nearest)]
+    gradients /= np.maximum(1.,np.linalg.norm(gradients,axis=2,keepdims=True))
+
+    # Score edge strength perpendicular to each candidate rim in eight sectors.
+    # A highlight or one straight segment cannot independently support a boundary.
+    offsets = np.linspace(-.12,.12,9)
+    dx,dy,width,height,angle = [v.ravel() for v in np.meshgrid(
+        offsets, offsets, np.arange(.10,.39,.025), np.arange(.20,.55,.025),
+        np.deg2rad([-20,-10,0,10,20]), indexing="ij")]
+    indices = np.flatnonzero(width < 1.03*height)
+    theta = np.linspace(0,2*np.pi,64,endpoint=False)[None,:,None]
+    cos, sin = np.cos(theta), np.sin(theta)
+    best, ellipse = .49, None
+    for batch in np.array_split(indices,max(1,round(len(indices)/700))):
+        centers = head + length*(dx[batch,None]*along + dy[batch,None]*across)
+        axis = np.cos(angle[batch,None])*along + np.sin(angle[batch,None])*across
+        normal = np.column_stack((-axis[:,1],axis[:,0]))
+        a, b = height[batch,None,None], width[batch,None,None]
+        points = centers[:,None,:] + .5*length*(a*cos*axis[:,None,:] + b*sin*normal[:,None,:])
+        x, y = np.rint(points).astype(int).clip(0,size-1).transpose(2,0,1)
+        rim_normal = b*cos*axis[:,None,:] + a*sin*normal[:,None,:]
+        rim_normal /= np.linalg.norm(rim_normal,axis=2,keepdims=True)
+        agreement = np.sum(gradients[y,x]*rim_normal,axis=2)**2 * np.exp(-.43*distance[y,x]**2)
+        sectors = agreement.reshape(len(batch),8,-1).mean(axis=2)
+        score = .65*agreement.mean(axis=1) + .35*np.quantile(sectors,.25,axis=1) - .33*np.hypot(dx[batch],dy[batch])
+        j = int(score.argmax())
+        if score[j]>best:
+            best = score[j]
+            k = batch[j]
+            ellipse = (centers[j],length*height[k],length*width[k],np.rad2deg(np.arctan2(*axis[j,::-1])))
+    if ellipse is None:
+        return None
+    center, major, minor, degrees = ellipse
+    if minor >= .84*widths[peak]:
+        return None
+    bowl = np.zeros(mask.shape,np.uint8)
+    cv2.ellipse(bowl,(tuple(center),(major,minor),degrees),1,-1)
+    if np.count_nonzero(mask & bowl.astype(bool)) < .83*bowl.sum():
+        return None
+    y, x = np.indices(mask.shape)
+    forward = (x-center[0])*along[0] + (y-center[1])*along[1]
+    lateral = (x-center[0])*across[0] + (y-center[1])*across[1]
+    shaft = mask & (forward>.275*major) & ((np.abs(lateral)<.22*minor) | (forward>.925*major))
+    restored = trace_spoon_handle(shaft | (bowl.astype(bool) & mask),bowl_uv,handle_uv,competing_uv)
+    return restored if supports_spoon_mask(restored,bowl_uv,handle_uv) else None
+
+
+def complete_shared_bowl(mask, bowl_uv, handle_uv, peer_mask, peer_bowl_uv, peer_handle_uv):
+    """Infer a hidden bowl only where two independently visible handles lead to the same spoon bowl."""
+    if any(x is None for x in (mask, bowl_uv, handle_uv, peer_mask, peer_bowl_uv, peer_handle_uv)):
+        return None
+    size = np.array(mask.shape[::-1]) - 1
+    head, tip, peer_head, peer_tip = np.asarray([bowl_uv, handle_uv, peer_bowl_uv, peer_handle_uv])*size
+    length = np.linalg.norm(head-tip)
+    if length < 18 or np.linalg.norm(head-peer_head) > .25*length or np.linalg.norm(tip-peer_tip)<.13*length:
+        return None
+    # The other object's data can inform the bowl only. Its visible handle is
+    # never copied, even if both SAM masks touch at the neck.
+    y, x = np.indices(mask.shape)
+    toward_tip = (tip-head) / length
+    advance = (x-head[0])*toward_tip[0] + (y-head[1])*toward_tip[1]
+    near_bowl = (np.hypot(x-head[0], y-head[1]) < .39*length) & (advance < .32*length)
+    along_own_handle = np.hypot(x-tip[0], y-tip[1]) < .18*length
+    if not (mask & along_own_handle).any() or np.count_nonzero(peer_mask & near_bowl) < 40:
+        return None
+    combined = mask | (peer_mask & near_bowl)
+    guessed = trace_spoon_handle(combined, bowl_uv, handle_uv, (peer_handle_uv,))
+    if supports_spoon_mask(guessed,bowl_uv,handle_uv):
+        return guessed
+    return None
 
 
 def _shell_faces(count, cross):

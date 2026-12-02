@@ -1,0 +1,540 @@
+{
+  "protocol": {
+  "selection": "Second independent holdout, COCO val2017 only, selected before running any tested model on these photographs. Ten distinct unused photographs. Five spoon pairs, one fork pair, two cup pairs, one bottle pair and one apple pair. All reference bounding boxes overlap. A photograph with additional spoons is scored on the two named neighboring instances; other meshes still participate in depth-testing. No case was selected from a model prediction. Existing local photos, result identifiers and the first-round train2017 set were excluded.",
+  "visible_iou_min": 0.5,
+  "competitor_leakage_max": 0.25,
+  "class_matching": "Explicit noun or translated synonym. Each paired object gets a different corresponding mesh, selected by highest total IoU under one-to-one matching with threshold-qualified pairs prioritized.",
+  "target": "Completed target GLB silhouette at source camera with its full surface. Visible-part IoU on a partly hidden object is a conservative proxy. Shared ground-truth pixels are excluded from neighbor leakage.",
+  "scene": "At each pixel compare the closest depth from each GLB object in the source camera. Environment is excluded. Compute IoU against visible reference polygons; a matched object may not cover over 25% of the other instance exclusive pixels or vice versa (overlap normalized by the smaller of predicted area and neighbor exclusive area).",
+  "proximity": "Source-mask minimum pixel distance <=1% of longest image dimension is classified as contact/near contact. Bounding-box overlap alone cannot establish true depth order.",
+  "data": "https://cocodataset.org/#download",
+  "image_base": "https://s3.amazonaws.com/images.cocodataset.org/",
+  "photo_annotation_archive": "https://s3.amazonaws.com/images.cocodataset.org/annotations/annotations_trainval2017.zip"
+},
+  "cases": {
+    "V01": {"split":"second_holdout","coco_split":"val2017","coco_id":550322,"size":[427,640],"sha256":"9b1c6ba2505428a1636929921ec7e901afe0c7f24591c51da997d0b1f398b521","category":"spoon","target_index":1,"prompt":"选择金属勺架里靠前、勺碗在上方且完整露出的一把大银勺。","instances":[{"annotation_id":1527763,"polygons":[[[281.62,340.74],[298.91,357.24],[342.12,370.6],[385.34,362.74],[414.41,337.6],[419.91,309.31],[408.13,286.52],[393.98,276.31],[370.41,320.31],[339.77,337.6],[296.55,341.53],[281.62,340.74]],[[272.19,339.17],[239.98,369.03],[238.41,363.53],[261.19,333.67]]]},{"annotation_id":2185071,"polygons":[[[206.44,386.35],[247.02,323.84],[241.54,295.32],[242.64,260.23],[264.57,226.23],[313.92,211.97],[361.08,221.84],[391.79,261.32],[390.7,279.97],[369.86,316.16],[347.92,331.52],[304.05,342.48],[272.25,339.19],[257.99,338.1],[228.38,376.48]]]}],"source":"http://farm3.staticflickr.com/2487/4195477568_0ba3208eb3_z.jpg","license":{"url":"http://creativecommons.org/licenses/by-sa/2.0/","id":5,"name":"Attribution-ShareAlike License"},"source_class_instances":2,"reference_note":"Both visible COCO mask polygons were checked against the photograph.","box_intersection_over_smaller":0.8451,"visible_gap_pixels":0.0,"proximity":"touching_or_within_1pct","results":{"stage1_8":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["大银勺"],"assigned":[{"iou":0.5637,"neighbor_leakage":0.7784,"pass":false,"node":"target","label":"大银勺","geometry":"TripoSR","reference_index":1}],"glb_sha256":"9643b5308d6759ad87002fc6b3d99a21c94e85db942d78c7fbde1e142d9c61f6","ply_sha256":"e81e83ca94cd16b952de0b9cfa0a03a8c044d2fbc81619c6b514e53b10eb016a","points":45000,"capture_seconds":10.75},"scene":{"pass":false,"available_class_nodes":1,"scene_labels":["cup","scissors","table","spoon"],"assigned":[{"iou":0.0,"neighbor_leakage":0.0,"pass":false,"node":"object-3","label":"spoon","geometry":"TripoSR","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"0a5966f1e26aa632a88fbc393781f4227b923d4169ada139707f3ebfd5f7f517","capture_seconds":47.17,"isolated":{"pass":false,"assigned":[{"iou":0.0,"neighbor_leakage":0.0,"pass":false,"reference_index":0,"node":"object-3"},{"pass":false,"reference_index":1,"node":null}]}}},"stage1_27":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["大银勺"],"assigned":[{"iou":0.6559,"neighbor_leakage":0.4579,"pass":false,"node":"target","label":"大银勺","geometry":"TripoSR","reference_index":1}],"glb_sha256":"2db0bd1f1421de583512678d45df5954025906323d080c5f41fa3452ce974167","ply_sha256":"cf5aa20017ec0bdcfaa58e9432a9c69678e5740e7e625e8eb1a1fe7723cb9626","points":60000,"capture_seconds":24.4},"scene":{"pass":false,"available_class_nodes":0,"scene_labels":["utensils","container","box","packet"],"assigned":[{"pass":false,"reason":"no_distinct_class_mesh","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"6e6526a156c3730f2f633bb5546252ee3554a288ecdb45fad1d10c97238063b0","capture_seconds":39.9,"isolated":{"pass":false,"assigned":[{"pass":false,"reference_index":0,"node":null},{"pass":false,"reference_index":1,"node":null}]}}},"stage2_8":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["大银勺"],"assigned":[{"iou":0.7186,"neighbor_leakage":0.8555,"pass":false,"node":"target","label":"大银勺","geometry":"observed-utensil-shell","reference_index":1}],"glb_sha256":"d3610896bfda99b8219b80d2f7c575952b725c0f7bac08601a377330911101f0","ply_sha256":"fef737ba5a21c0ee48c7d9cfdb39bc8b86d62438f834ac58103507444d4d639b","points":45000,"capture_seconds":20.17},"scene":{"pass":false,"available_class_nodes":2,"scene_labels":["cup","scissors","table","spoon","spoon"],"assigned":[{"iou":0.0,"neighbor_leakage":0.0,"pass":false,"node":"spoon-2","label":"spoon","geometry":"observed-utensil-shell","reference_index":0},{"iou":0.8769,"neighbor_leakage":0.1514,"pass":true,"node":"object-3","label":"spoon","geometry":"observed-utensil-shell","reference_index":1}],"glb_sha256":"ebe2db3a11355d13125204ebafb8f646f2d519a8e8411ce93805e8f831eecca6","capture_seconds":77.18,"isolated":{"pass":false,"assigned":[{"iou":0.0,"neighbor_leakage":0.0,"pass":false,"reference_index":0,"node":"spoon-2"},{"iou":0.8769,"neighbor_leakage":0.1514,"pass":true,"reference_index":1,"node":"object-3"}]}}},"stage2_27":{"target":{"pass":true,"available_class_nodes":1,"scene_labels":["大银勺"],"assigned":[{"iou":0.8733,"neighbor_leakage":0.1526,"pass":true,"node":"target","label":"大银勺","geometry":"observed-utensil-shell","reference_index":1}],"glb_sha256":"92e65608a2f673b801b2539c36cfaa4184d5816119f50076ec909f18bac5517e","ply_sha256":"b172ee780cc436dedcc3d43d3a98cb5960dbb534c0d91cd8752fe9f7e19de9f0","points":60000,"capture_seconds":16.86},"scene":{"pass":false,"available_class_nodes":2,"scene_labels":["utensils","container","box","packet","spoon","spoon"],"assigned":[{"iou":0.0,"neighbor_leakage":0.0,"pass":false,"node":"spoon-2","label":"spoon","geometry":"observed-utensil-shell","reference_index":0},{"iou":0.8801,"neighbor_leakage":0.1291,"pass":true,"node":"spoon-1","label":"spoon","geometry":"observed-utensil-shell","reference_index":1}],"glb_sha256":"45dc87c450259016098f06ecdaa9989df6f70625ef2ff6ac6207cc776df493cf","capture_seconds":34.54,"isolated":{"pass":false,"assigned":[{"iou":0.0,"neighbor_leakage":0.0,"pass":false,"reference_index":0,"node":"spoon-2"},{"iou":0.8801,"neighbor_leakage":0.1291,"pass":true,"reference_index":1,"node":"spoon-1"}]}}}}},
+    "V02": {"split":"second_holdout","coco_split":"val2017","coco_id":300233,"size":[640,489],"sha256":"5130ea550f77c6f36a22e196d7cc96a00b54c2700fbc0db25aae53115a2e5e51","category":"spoon","target_index":0,"prompt":"选择两把白色陶瓷勺中，左侧装有圆形香料籽的一把。","instances":[{"annotation_id":1529045,"polygons":[[[153.9,134.29],[167.23,148.54],[169.99,163.26],[173.67,177.51],[178.73,187.63],[185.63,195.91],[203.1,213.84],[204.02,215.68],[222.88,236.84],[267.94,202.81],[267.02,195.91],[219.66,143.94],[198.5,134.29],[187.47,125.55],[181.49,119.11],[176.89,115.43],[175.51,114.97]]]},{"annotation_id":1895323,"polygons":[[[249.5,101.56],[246.89,103.3],[243.4,102.43],[243.4,99.17],[259.94,84.37],[264.3,84.81],[268.21,87.42],[283.01,99.6],[299.77,109.62],[311.09,115.49],[321.97,124.2],[354.62,158.15],[356.14,162.94],[354.4,165.98],[348.96,173.38],[326.54,193.84],[319.14,199.07],[312.39,199.72],[299.55,187.1],[273.87,159.02],[267.56,149.88],[264.73,136.82],[261.03,120.5],[255.81,108.53]]]}],"source":"http://farm5.staticflickr.com/4067/4441500485_701b67d8ac_z.jpg","license":{"url":"http://creativecommons.org/licenses/by-nc-sa/2.0/","id":1,"name":"Attribution-NonCommercial-ShareAlike License"},"source_class_instances":2,"reference_note":"Both visible COCO mask polygons were checked against the photograph.","box_intersection_over_smaller":0.1599,"visible_gap_pixels":28.28,"proximity":"bbox_overlap_separated_silhouettes","results":{"stage1_8":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["左侧装有圆形香料籽的白色陶瓷勺"],"assigned":[{"iou":0.2179,"neighbor_leakage":0.0073,"pass":false,"node":"target","label":"左侧装有圆形香料籽的白色陶瓷勺","geometry":"TripoSR","reference_index":0}],"glb_sha256":"c09e8443acd944860e30e29ced2eda9a4409d091230ffd13b7e11b9e77d11f5c","ply_sha256":"ce9ff1a273fe9fa38c0023138d531edd69190b94a800a94548a61f89dcfbfcf9","points":45000,"capture_seconds":13.6},"scene":{"pass":false,"available_class_nodes":0,"scene_labels":["blender","bowl","bottle","plant","rice"],"assigned":[{"pass":false,"reason":"no_distinct_class_mesh","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"2bd6d9d2f847e6021fd47e2bd2f79f85b1ed78200860e4db24d8e7c5963efd2c","capture_seconds":8.95,"isolated":{"pass":false,"assigned":[{"pass":false,"reference_index":0,"node":null},{"pass":false,"reference_index":1,"node":null}]}}},"stage1_27":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["装有圆形香料籽的勺子"],"assigned":[{"iou":0.2956,"neighbor_leakage":0.0,"pass":false,"node":"target","label":"装有圆形香料籽的勺子","geometry":"TripoSR","reference_index":0}],"glb_sha256":"2e5e031c44a17fa80ad01840b93afc3d5fe8500e99b0e5a4357b2c52871b2e79","ply_sha256":"f7b2d38682dd32994904b7bf5f653fedeee08350f477328c35214b24541fc49e","points":60000,"capture_seconds":18.51},"scene":{"pass":false,"available_class_nodes":0,"scene_labels":["blender","bowl","basil","bottle"],"assigned":[{"pass":false,"reason":"no_distinct_class_mesh","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"0853c1ea92c7f6bab634f2d7ca294aad599752bcfe5ff4fc0d4666f6107f1a55","capture_seconds":38.95,"isolated":{"pass":false,"assigned":[{"pass":false,"reference_index":0,"node":null},{"pass":false,"reference_index":1,"node":null}]}}},"stage2_8":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["左侧装有圆形香料籽的白色陶瓷勺"],"assigned":[{"iou":0.4927,"neighbor_leakage":0.0,"pass":false,"node":"target","label":"左侧装有圆形香料籽的白色陶瓷勺","geometry":"observed-utensil-shell","reference_index":0}],"glb_sha256":"a42fc81ef98ed5df645a7685de3427f131184237710786dd356fde097f292cbd","ply_sha256":"45dae796cb290fb2cb7ff6d725cf191aa2250dd4fb85c222bfb35ecf6129fc10","points":45000,"capture_seconds":35.15},"scene":{"pass":false,"available_class_nodes":0,"scene_labels":["blender","bowl","bottle","plant","rice"],"assigned":[{"pass":false,"reason":"no_distinct_class_mesh","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"ff7c4eb2bc136dc0ea3361ce853036412dffa6be40f1aa0caaf4773e88290716","capture_seconds":76.8,"isolated":{"pass":false,"assigned":[{"pass":false,"reference_index":0,"node":null},{"pass":false,"reference_index":1,"node":null}]}}},"stage2_27":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["装有圆形香料籽的勺子"],"assigned":[{"iou":0.4567,"neighbor_leakage":0.0,"pass":false,"node":"target","label":"装有圆形香料籽的勺子","geometry":"observed-utensil-shell","reference_index":0}],"glb_sha256":"8e0cc3357a9fce682ed73c768a94f9a9d0f8f5cb9909e597c9d8811340203f3c","ply_sha256":"8b68bc53328cb95540a46a6f5121d846302f28f502c753b6c83902822792c2ce","points":60000,"capture_seconds":37.31},"scene":{"pass":false,"available_class_nodes":0,"scene_labels":["blender","bowl","basil","bottle"],"assigned":[{"pass":false,"reason":"no_distinct_class_mesh","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"5bb2bd828ea9c57895504261edbe3f127cf93f28f512f8ea931e1975992d53fa","capture_seconds":13.68,"isolated":{"pass":false,"assigned":[{"pass":false,"reference_index":0,"node":null},{"pass":false,"reference_index":1,"node":null}]}}}}},
+    "V03": {"split":"second_holdout","coco_split":"val2017","coco_id":88040,"size":[427,640],"sha256":"8b46197eff2bc39805e73ee3dadd8c48b81e42e645e2f733acb94c814fe9199e","category":"spoon","target_index":0,"prompt":"选择碗旁边勺柄向上、勺头向下的长银勺。","instances":[{"annotation_id":703825,"polygons":[[[63.32,219.48],[49.48,228.38],[39.58,246.19],[48.49,281.8],[48.49,281.8],[49.48,281.8],[59.37,278.83],[83.11,262.02],[83.11,262.02],[87.06,230.36],[73.22,217.5],[69.26,174.97],[66.29,170.02],[61.35,170.02],[64.31,214.54]],[[61.35,152.22],[56.4,107.71],[70.25,77.04],[80.14,87.92],[82.12,88.91],[78.16,104.74],[78.16,105.73],[73.22,150.24],[65.3,156.18]]]},{"annotation_id":1528568,"polygons":[[[100.78,195.08],[120.76,150.74],[128.26,146.36],[138.25,140.12],[145.12,126.38],[145.75,115.13],[140.75,106.39],[132.01,105.76],[118.27,115.76],[116.39,122.0],[114.52,130.75],[115.77,135.12],[119.51,141.37],[119.51,142.62],[87.66,185.71],[82.04,198.83],[81.41,206.33],[87.66,208.2],[94.53,205.08],[98.9,197.58]]]}],"source":"http://farm3.staticflickr.com/2811/9072505619_5a26949aea_z.jpg","license":{"url":"http://creativecommons.org/licenses/by-nc-nd/2.0/","id":3,"name":"Attribution-NonCommercial-NoDerivs License"},"source_class_instances":2,"reference_note":"Both visible COCO mask polygons were checked against the photograph.","box_intersection_over_smaller":0.0878,"visible_gap_pixels":9.0,"proximity":"bbox_overlap_separated_silhouettes","results":{"stage1_8":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["长银勺"],"assigned":[{"iou":0.2353,"neighbor_leakage":0.0,"pass":false,"node":"target","label":"长银勺","geometry":"spoon-profile","reference_index":0}],"glb_sha256":"98f88571285759dab856221bcb25af740f6621434fb0baa17616166fe266c541","ply_sha256":"21edf92bdec1f682336bb7be5763170d2e8ec1ea8fcbff41812a9468f5c01c8c","points":45000,"capture_seconds":12.35},"scene":{"pass":false,"available_class_nodes":1,"scene_labels":["plate","plate","bottle","mug","fork","fork","spoon"],"assigned":[{"iou":0.1037,"neighbor_leakage":0.0,"pass":false,"node":"object-5","label":"spoon","geometry":"TripoSR","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"ef6a3ade22bb4b76b42d1a953d55cec75d34ab93ed7c57688e12697b4e3890e7","capture_seconds":27.41,"isolated":{"pass":false,"assigned":[{"iou":0.1037,"neighbor_leakage":0.0,"pass":false,"reference_index":0,"node":"object-5"},{"pass":false,"reference_index":1,"node":null}]}}},"stage1_27":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["长银勺"],"assigned":[{"iou":0.09,"neighbor_leakage":0.0256,"pass":false,"node":"target","label":"长银勺","geometry":"TripoSR","reference_index":0}],"glb_sha256":"2e60c56f2769d7abcdb5d8d271cd5fd4e75a82f832f6b71355b9b4a3867c7cd7","ply_sha256":"5821bd51242b9f9a4390c60df6661c37c3a067772917913af90e534e87bc39e0","points":60000,"capture_seconds":25.23},"scene":{"pass":false,"available_class_nodes":1,"scene_labels":["plate","plate","bowl","bowl","shrimp","shrimp","fork","knife","spoon"],"assigned":[{"pass":false,"reason":"no_distinct_class_mesh","reference_index":0},{"iou":0.8824,"neighbor_leakage":0.0,"pass":true,"node":"object-7","label":"spoon","geometry":"spoon-profile","reference_index":1}],"glb_sha256":"6ffc3e3e153158b20a630a3ef4e215daa40bc6eecf093db9fd96666710b10c4d","capture_seconds":43.77,"isolated":{"pass":false,"assigned":[{"pass":false,"reference_index":0,"node":null},{"iou":0.8824,"neighbor_leakage":0.0,"pass":true,"reference_index":1,"node":"object-7"}]}}},"stage2_8":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["长银勺"],"assigned":[{"iou":0.2353,"neighbor_leakage":0.0,"pass":false,"node":"target","label":"长银勺","geometry":"spoon-profile","reference_index":0}],"glb_sha256":"eedb5690a37913a550c879c5360aaa27702f684de24a9c815159b37445fcae3a","ply_sha256":"21edf92bdec1f682336bb7be5763170d2e8ec1ea8fcbff41812a9468f5c01c8c","points":45000,"capture_seconds":73.02},"scene":{"pass":true,"available_class_nodes":2,"scene_labels":["plate","plate","bottle","mug","fork","fork","spoon","spoon"],"assigned":[{"iou":0.8121,"neighbor_leakage":0.0,"pass":true,"node":"object-5","label":"spoon","geometry":"observed-utensil-shell","reference_index":0},{"iou":0.8375,"neighbor_leakage":0.0,"pass":true,"node":"spoon-1","label":"spoon","geometry":"spoon-profile","reference_index":1}],"glb_sha256":"76d496e516810bbda05a8469561572d20ad51544308d8655b3b25ab23226aa54","capture_seconds":106.38,"isolated":{"pass":true,"assigned":[{"iou":0.8121,"neighbor_leakage":0.0,"pass":true,"reference_index":0,"node":"object-5"},{"iou":0.8375,"neighbor_leakage":0.0,"pass":true,"reference_index":1,"node":"spoon-1"}]}}},"stage2_27":{"target":{"pass":true,"available_class_nodes":1,"scene_labels":["长银勺"],"assigned":[{"iou":0.8362,"neighbor_leakage":0.0,"pass":true,"node":"target","label":"长银勺","geometry":"spoon-profile","reference_index":0}],"glb_sha256":"e7ca387f6c8af5f22fa66b922303ed286ff56e0c940fdb3d94d4d86bb84eea89","ply_sha256":"217bef1c2b90b8f2a4183b66e5790542a99bd6b209443aa9f130b08460a37888","points":60000,"capture_seconds":34.86},"scene":{"pass":true,"available_class_nodes":2,"scene_labels":["plate","plate","bowl","bowl","shrimp","shrimp","fork","knife","fork","spoon","spoon"],"assigned":[{"iou":0.8356,"neighbor_leakage":0.0,"pass":true,"node":"spoon-2","label":"spoon","geometry":"spoon-profile","reference_index":0},{"iou":0.8459,"neighbor_leakage":0.0,"pass":true,"node":"object-7","label":"spoon","geometry":"spoon-profile","reference_index":1}],"glb_sha256":"594e7f946f67cb2832619b47d09dcb433839abadc85b88d98d784ca90c5f6927","capture_seconds":82.57,"isolated":{"pass":true,"assigned":[{"iou":0.8356,"neighbor_leakage":0.0,"pass":true,"reference_index":0,"node":"spoon-2"},{"iou":0.8459,"neighbor_leakage":0.0,"pass":true,"reference_index":1,"node":"object-7"}]}}}}},
+    "V04": {"split":"second_holdout","coco_split":"val2017","coco_id":242060,"size":[640,459],"sha256":"204922b21c091ed50b41c039b77a9859c3d9ede055a9bdb40afc51fc947a9d3b","category":"spoon","target_index":0,"prompt":"选中叠放银勺中，勺碗位置最高、勺柄斜向左下的一把。","instances":[{"annotation_id":701060,"polygons":[[[148.92,241.91],[161.09,244.29],[172.96,244.58],[180.39,239.53],[189.0,236.86],[198.79,236.86],[204.14,237.75],[209.78,235.08],[212.15,231.22],[209.48,227.36],[202.06,222.61],[195.23,220.24],[180.39,217.86],[167.32,217.86],[157.23,219.64],[150.11,222.61],[143.57,227.36],[140.31,232.11],[137.34,239.83],[126.95,247.85],[111.21,255.27],[99.04,260.91],[112.4,261.8],[125.46,255.27],[139.12,248.14],[145.06,243.69]],[[102.01,266.25],[70.54,279.02],[41.75,292.97],[21.85,302.47],[7.6,309.3],[0.0,311.08],[0.0,293.27],[53.62,277.54],[83.9,268.33],[91.03,266.55]]]},{"annotation_id":706457,"polygons":[[[241.89,264.32],[247.59,268.5],[245.69,274.58],[238.85,278.38],[231.62,278.76],[223.26,280.28],[214.52,279.9],[200.83,277.24],[192.85,276.86],[180.3,271.92],[176.12,269.26],[171.94,264.7],[167.76,259.75],[165.48,260.13],[155.21,262.8],[146.47,263.94],[138.1,265.46],[159.77,259.75],[174.98,250.63],[203.49,257.85],[225.92,261.28],[242.27,263.18]],[[141.15,258.61],[122.14,257.85],[115.67,260.51],[137.34,258.99]],[[111.87,256.33],[81.08,253.29],[68.15,251.01],[53.71,249.11],[43.82,246.45],[31.28,244.93],[21.77,248.73],[17.59,257.09],[19.87,261.66],[99.71,260.51]]]}],"source":"http://farm8.staticflickr.com/7435/10145505276_e16b49da9e_z.jpg","license":{"url":"http://creativecommons.org/licenses/by-nc-sa/2.0/","id":1,"name":"Attribution-NonCommercial-ShareAlike License"},"source_class_instances":4,"reference_note":"Both visible COCO mask polygons were checked against the photograph.","box_intersection_over_smaller":0.8459,"visible_gap_pixels":0.0,"proximity":"touching_or_within_1pct","results":{"stage1_8":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["叠放银勺中，勺碗位置最高、勺柄斜向左下的一把"],"assigned":[{"iou":0.0268,"neighbor_leakage":0.5055,"pass":false,"node":"target","label":"叠放银勺中，勺碗位置最高、勺柄斜向左下的一把","geometry":"TripoSR","reference_index":0}],"glb_sha256":"17936d29f631f4363dc06fa7c89830cc552e51cf5e241efd4147043485ac1cc2","ply_sha256":"45183541eff39bab983c0764776c3879e0751d84fcc9bdbb14c2a3a9ece1af57","points":45000,"capture_seconds":25.59},"scene":{"pass":false,"available_class_nodes":0,"scene_labels":["plate","teapot","glass","plant","pastry","pastry"],"assigned":[{"pass":false,"reason":"no_distinct_class_mesh","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"edcebec7892fa529446c2b26fd7fdd0873d7daae1cb3f4558c1051b1c3c26f28","capture_seconds":35.99,"isolated":{"pass":false,"assigned":[{"pass":false,"reference_index":0,"node":null},{"pass":false,"reference_index":1,"node":null}]}}},"stage1_27":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["叠放银勺中，勺碗位置最高、勺柄斜向左下的一把"],"assigned":[{"iou":0.0107,"neighbor_leakage":0.307,"pass":false,"node":"target","label":"叠放银勺中，勺碗位置最高、勺柄斜向左下的一把","geometry":"TripoSR","reference_index":0}],"glb_sha256":"d7e3cc8668d2f28db3851f497fa2d5eb4ac9d4ef57886dbbda90f1cba112da5a","ply_sha256":"258bd608f059f07ed1435ece7613b987957f45ebd2a1c3693775d4570f556242","points":60000,"capture_seconds":50.02},"scene":{"pass":false,"available_class_nodes":4,"scene_labels":["plate","teapot","glass","glass","spoon","spoon","spoon","spoon"],"assigned":[{"iou":0.3608,"neighbor_leakage":0.3792,"pass":false,"node":"object-5","label":"spoon","geometry":"spoon-profile","reference_index":0},{"iou":0.1807,"neighbor_leakage":0.0,"pass":false,"node":"object-7","label":"spoon","geometry":"spoon-profile","reference_index":1}],"glb_sha256":"14a74b1d63d4bf97b3f705201a3f6e56c91c50c3bb7c3ca595beb27f9b2b37b6","capture_seconds":45.27,"isolated":{"pass":false,"assigned":[{"iou":0.3948,"neighbor_leakage":0.4994,"pass":false,"reference_index":0,"node":"object-5"},{"iou":0.2944,"neighbor_leakage":0.2306,"pass":false,"reference_index":1,"node":"object-7"}]}}},"stage2_8":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["叠放银勺中，勺碗位置最高、勺柄斜向左下的一把"],"assigned":[{"iou":0.0268,"neighbor_leakage":0.5055,"pass":false,"node":"target","label":"叠放银勺中，勺碗位置最高、勺柄斜向左下的一把","geometry":"TripoSR","reference_index":0}],"glb_sha256":"2318a9b2d2c3ef8028703fc8a4f0801c30f18e035487f6d7efc17742ad62fc42","ply_sha256":"45183541eff39bab983c0764776c3879e0751d84fcc9bdbb14c2a3a9ece1af57","points":45000,"capture_seconds":102.19},"scene":{"pass":false,"available_class_nodes":2,"scene_labels":["plate","teapot","glass","plant","spoon","spoon"],"assigned":[{"iou":0.1642,"neighbor_leakage":0.1233,"pass":false,"node":"spoon-2","label":"spoon","geometry":"spoon-profile","reference_index":0},{"iou":0.3026,"neighbor_leakage":0.0019,"pass":false,"node":"spoon-1","label":"spoon","geometry":"spoon-profile","reference_index":1}],"glb_sha256":"0cfd1ee217a11c3cafca9959446056aff46dc48212196400112540c68d3f4d20","capture_seconds":62.16,"isolated":{"pass":false,"assigned":[{"iou":0.1145,"neighbor_leakage":0.574,"pass":false,"reference_index":0,"node":"spoon-2"},{"iou":0.2998,"neighbor_leakage":0.0019,"pass":false,"reference_index":1,"node":"spoon-1"}]}}},"stage2_27":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["叠放银勺中，勺碗位置最高、勺柄斜向左下的一把"],"assigned":[{"iou":0.0107,"neighbor_leakage":0.307,"pass":false,"node":"target","label":"叠放银勺中，勺碗位置最高、勺柄斜向左下的一把","geometry":"TripoSR","reference_index":0}],"glb_sha256":"262d138a3fee2c13c88b3d2df33074161e246a6e54def84a0c95b11d9d80d400","ply_sha256":"258bd608f059f07ed1435ece7613b987957f45ebd2a1c3693775d4570f556242","points":60000,"capture_seconds":44.24},"scene":{"pass":false,"available_class_nodes":2,"scene_labels":["plate","teapot","glass","glass","spoon","spoon"],"assigned":[{"iou":0.1391,"neighbor_leakage":0.3206,"pass":false,"node":"spoon-2","label":"spoon","geometry":"spoon-profile","reference_index":0},{"iou":0.1921,"neighbor_leakage":0.0,"pass":false,"node":"spoon-1","label":"spoon","geometry":"spoon-profile","reference_index":1}],"glb_sha256":"9cd8bcd57f85c72fe3b427ad262d5ae806b5756c639f039d07d8c547e5a970ca","capture_seconds":75.71,"isolated":{"pass":false,"assigned":[{"iou":0.1186,"neighbor_leakage":0.5808,"pass":false,"reference_index":0,"node":"spoon-2"},{"iou":0.3032,"neighbor_leakage":0.0018,"pass":false,"reference_index":1,"node":"spoon-1"}]}}}}},
+    "V05": {"split":"second_holdout","coco_split":"val2017","coco_id":572678,"size":[640,425],"sha256":"ba6bd3bea3e18462446e7d88ad24399c8c7bfffb28eb3e31f69bcae06efe1020","category":"spoon","target_index":0,"prompt":"选择前景餐盘左侧并排的两把小勺中，靠右边、勺碗朝向右上的一把。","instances":[{"annotation_id":704765,"polygons":[[[246.98,373.78],[258.44,359.45],[273.72,350.86],[276.58,347.99],[281.36,342.26],[291.87,340.35],[292.82,347.04],[288.04,353.72],[274.67,354.68],[263.21,366.14],[253.66,373.78]]]},{"annotation_id":1526743,"polygons":[[[239.62,369.52],[261.86,352.38],[264.7,346.86],[271.36,342.61],[275.18,342.89],[276.6,344.16],[276.17,348.84],[272.77,353.23],[265.97,356.06],[262.29,355.5],[242.46,371.08],[239.91,370.23]]]}],"source":"http://farm7.staticflickr.com/6018/5938764992_22789ce812_z.jpg","license":{"url":"http://creativecommons.org/licenses/by-nc-nd/2.0/","id":3,"name":"Attribution-NonCommercial-NoDerivs License"},"source_class_instances":7,"reference_note":"Both visible COCO mask polygons were checked against the photograph.","box_intersection_over_smaller":0.801,"visible_gap_pixels":0.0,"proximity":"touching_or_within_1pct","results":{"stage1_8":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["靠右边、勺碗朝向右上的一把小勺"],"assigned":[{"iou":0.1057,"neighbor_leakage":0.5966,"pass":false,"node":"target","label":"靠右边、勺碗朝向右上的一把小勺","geometry":"spoon-profile","reference_index":0}],"glb_sha256":"e0a6effbe058449fc58c7e15ca71a13b1ba39f5ccf458b498587c934ccfef119","ply_sha256":"d6855324a33ee2dde16b1293502a0f097d4c2141d8fbd4d93e6588d01e2ff233","points":45000,"capture_seconds":16.78},"scene":{"pass":false,"available_class_nodes":0,"scene_labels":["sofa","chair","table","plant"],"assigned":[{"pass":false,"reason":"no_distinct_class_mesh","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"453661256389eafbe11ea736f1188083ede859bd5774e0448fd462c6a3255c78","capture_seconds":8.2,"isolated":{"pass":false,"assigned":[{"pass":false,"reference_index":0,"node":null},{"pass":false,"reference_index":1,"node":null}]}}},"stage1_27":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["勺子"],"assigned":[{"iou":0.4252,"neighbor_leakage":0.0145,"pass":false,"node":"target","label":"勺子","geometry":"spoon-profile","reference_index":0}],"glb_sha256":"e35f9c6f13518871f78cbf01a93ba320d0de277bdede463e6e893b9a5f9cd77d","ply_sha256":"45b87d97cd037bca86189a0e944ed7ca6f8967832ce32e9a2928edc60944343f","points":60000,"capture_seconds":36.5},"scene":{"pass":false,"available_class_nodes":0,"scene_labels":["sofa","chair","table","plant"],"assigned":[{"pass":false,"reason":"no_distinct_class_mesh","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"3ac28721d42db2fade86591f9d42948792bd69a961ca0dc696cc38b22cc6e537","capture_seconds":16.24,"isolated":{"pass":false,"assigned":[{"pass":false,"reference_index":0,"node":null},{"pass":false,"reference_index":1,"node":null}]}}},"stage2_8":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["靠右边、勺碗朝向右上的一把小勺"],"assigned":[{"iou":0.1057,"neighbor_leakage":0.5966,"pass":false,"node":"target","label":"靠右边、勺碗朝向右上的一把小勺","geometry":"spoon-profile","reference_index":0}],"glb_sha256":"7751e99ff7943ca9d6311073e1e899bd959b88633d2d704b0ebbb07b0b81a306","ply_sha256":"d6855324a33ee2dde16b1293502a0f097d4c2141d8fbd4d93e6588d01e2ff233","points":45000,"capture_seconds":78.57},"scene":{"pass":false,"available_class_nodes":2,"scene_labels":["sofa","chair","table","plant","spoon","spoon"],"assigned":[{"iou":0.2375,"neighbor_leakage":0.3516,"pass":false,"node":"spoon-2","label":"spoon","geometry":"spoon-profile","reference_index":0},{"iou":0.1701,"neighbor_leakage":0.2466,"pass":false,"node":"spoon-1","label":"spoon","geometry":"spoon-profile","reference_index":1}],"glb_sha256":"e35bd59b046a64f2f9556bb55889b5725ad34808219b58c9cfe84acb2ed105ca","capture_seconds":14.66,"isolated":{"pass":false,"assigned":[{"iou":0.2822,"neighbor_leakage":0.3478,"pass":false,"reference_index":0,"node":"spoon-2"},{"iou":0.4476,"neighbor_leakage":0.2133,"pass":false,"reference_index":1,"node":"spoon-1"}]}}},"stage2_27":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["勺子"],"assigned":[{"iou":0.2948,"neighbor_leakage":0.4275,"pass":false,"node":"target","label":"勺子","geometry":"spoon-profile","reference_index":0}],"glb_sha256":"1701e161c3f1e47da246af38485945d4b8b9949c6c8b2cd3f997b3d13a2a046b","ply_sha256":"4ab783eb3d459ebab067b307c0b1f4af045bb22367328aa767f8f066875f7968","points":60000,"capture_seconds":47.47},"scene":{"pass":false,"available_class_nodes":2,"scene_labels":["sofa","chair","table","plant","spoon","spoon"],"assigned":[{"iou":0.2026,"neighbor_leakage":0.32,"pass":false,"node":"spoon-2","label":"spoon","geometry":"spoon-profile","reference_index":0},{"iou":0.3144,"neighbor_leakage":0.2277,"pass":false,"node":"spoon-1","label":"spoon","geometry":"spoon-profile","reference_index":1}],"glb_sha256":"e20c184d5c47c9e60b26f189c6697bb63bafa62923ae39dac0d7da915f40f3ed","capture_seconds":19.08,"isolated":{"pass":false,"assigned":[{"iou":0.2667,"neighbor_leakage":0.3841,"pass":false,"reference_index":0,"node":"spoon-2"},{"iou":0.5126,"neighbor_leakage":0.1701,"pass":true,"reference_index":1,"node":"spoon-1"}]}}}}},
+    "V06": {"split":"second_holdout","coco_split":"val2017","coco_id":17714,"size":[640,480],"sha256":"ff331d262fea90025ec3b628757b047259f244b5a65550b1d0d079578179387a","category":"fork","target_index":1,"prompt":"选中餐盘前的两把叉子中，叉齿朝向左方、手柄向右的下方一把。","instances":[{"annotation_id":688294,"polygons":[[[512.12,444.55],[512.12,442.12],[496.35,433.23],[477.07,420.55],[476.66,419.2],[482.19,422.17],[497.43,430.26],[514.68,439.56],[515.22,438.89],[514.41,437.27],[502.14,430.26],[479.76,416.37],[479.09,415.43],[480.84,414.89],[509.56,431.47],[516.17,435.25],[517.25,434.84],[516.98,433.36],[513.34,430.8],[503.76,425.41],[494.19,419.47],[487.45,415.02],[484.62,413.27],[484.75,412.06],[490.82,414.08],[504.57,422.17],[515.63,428.78],[519.4,430.53],[520.35,429.72],[519.4,427.97],[516.44,426.62],[493.78,412.87],[491.22,410.44],[481.25,403.16],[471.94,396.42],[465.2,396.15],[461.16,397.63],[459.54,397.36],[443.49,384.42],[438.37,381.32],[425.02,370.53],[413.96,362.44],[404.53,354.08],[387.54,342.48],[368.8,330.35],[367.99,331.02],[368.39,336.15],[374.86,347.34],[392.39,360.55],[407.76,370.12],[432.98,383.74],[441.87,389.27],[449.69,395.34],[455.9,405.85],[458.86,412.87],[465.47,418.39],[477.34,425.14],[488.39,432.28],[501.07,438.75]]]},{"annotation_id":689203,"polygons":[[[321.78,434.97],[305.26,429.62],[293.25,424.63],[294.44,422.25],[321.78,431.41],[321.78,428.91],[293.73,419.52],[294.56,418.09],[321.9,424.39],[321.66,421.54],[296.34,414.53],[295.75,413.34],[323.92,419.4],[323.44,416.67],[297.29,410.01],[298.01,408.23],[332.6,415.36],[363.15,423.09],[416.4,431.65],[466.93,434.14],[479.05,435.21],[483.33,439.85],[482.14,448.29],[479.29,451.62],[472.99,452.33],[430.19,440.2],[393.82,433.55],[365.29,431.53],[333.79,435.09]]]}],"source":"http://farm7.staticflickr.com/6133/5943387737_ffd52a7f27_z.jpg","license":{"url":"http://creativecommons.org/licenses/by-nc-sa/2.0/","id":1,"name":"Attribution-NonCommercial-ShareAlike License"},"source_class_instances":2,"reference_note":"Both visible COCO mask polygons were checked against the photograph.","box_intersection_over_smaller":0.4997,"visible_gap_pixels":7.21,"proximity":"bbox_overlap_separated_silhouettes","results":{"stage1_8":{"target":{"pass":true,"available_class_nodes":1,"scene_labels":["叉子"],"assigned":[{"iou":0.5398,"neighbor_leakage":0.0,"pass":true,"node":"target","label":"叉子","geometry":"flat-tool","reference_index":1}],"glb_sha256":"398ff581a16d76c6605ba83b14313dadcf2ad33d8be36d3c0687aceeb92ce2b8","ply_sha256":"914c83dce39e449a937bfcdfcb0961fc7b48c83da18f77bc9c4999742a03fafb","points":45000,"capture_seconds":22.92},"scene":{"pass":false,"available_class_nodes":0,"scene_labels":["table","plate","mug","plate","omelet","banana","spoon"],"assigned":[{"pass":false,"reason":"no_distinct_class_mesh","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"1feb31d0e439ee4a346c8296aab7022d0ce5aa2146d87fc7171d1dbe33d4788b","capture_seconds":62.17,"isolated":{"pass":false,"assigned":[{"pass":false,"reference_index":0,"node":null},{"pass":false,"reference_index":1,"node":null}]}}},"stage1_27":{"target":{"pass":true,"available_class_nodes":1,"scene_labels":["叉子"],"assigned":[{"iou":0.7757,"neighbor_leakage":0.0,"pass":true,"node":"target","label":"叉子","geometry":"flat-tool","reference_index":1}],"glb_sha256":"303f5397c88da24dd02f2fc5e64a66cd48ed647434cd44399014929ef4343eed","ply_sha256":"c931e5d960cc9e5b0b02a7d4c088fd6b1679c3d3a14c8fa78fdf78fdfe77d939","points":60000,"capture_seconds":33.05},"scene":{"pass":false,"available_class_nodes":0,"scene_labels":["plate","plate","mug","mug"],"assigned":[{"pass":false,"reason":"no_distinct_class_mesh","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"24ed7e6d3cfc269cf3cb976154d0bcebf9e89f228467eb7b89b2334460b48734","capture_seconds":77.7,"isolated":{"pass":false,"assigned":[{"pass":false,"reference_index":0,"node":null},{"pass":false,"reference_index":1,"node":null}]}}},"stage2_8":{"target":{"pass":true,"available_class_nodes":1,"scene_labels":["叉子"],"assigned":[{"iou":0.7533,"neighbor_leakage":0.0,"pass":true,"node":"target","label":"叉子","geometry":"flat-tool","reference_index":1}],"glb_sha256":"a96fb0c64fb3336949ad923874bcf950d2ebda5218d6bd378464d91960533844","ply_sha256":"12d62e7989ea2813eff5892e24a1c4e84e416e5431a7d1efe2902283148e63ac","points":45000,"capture_seconds":80.29},"scene":{"pass":false,"available_class_nodes":3,"scene_labels":["table","plate","mug","plate","omelet","banana","fork","fork","fork","spoon"],"assigned":[{"iou":0.7066,"neighbor_leakage":0.0,"pass":true,"node":"fork-2","label":"fork","geometry":"flat-tool","reference_index":0},{"iou":0.3964,"neighbor_leakage":0.0,"pass":false,"node":"fork-1","label":"fork","geometry":"flat-tool","reference_index":1}],"isolated":{"pass":true,"assigned":[{"iou":0.7096,"neighbor_leakage":0.0,"pass":true,"reference_index":0,"node":"fork-2"},{"iou":0.7533,"neighbor_leakage":0.0,"pass":true,"reference_index":1,"node":"fork-1"}]},"glb_sha256":"dbeec8f5546e2b6140cfbc8b582ce32815c54cf248ecfdbcc52a9fee6387252e","capture_seconds":74.03}},"stage2_27":{"target":{"pass":true,"available_class_nodes":1,"scene_labels":["叉子"],"assigned":[{"iou":0.7757,"neighbor_leakage":0.0,"pass":true,"node":"target","label":"叉子","geometry":"flat-tool","reference_index":1}],"glb_sha256":"38cf785e1d618d11fd1e2ba0da290a27f65232d57aa30db21cc7fd3371d333d4","ply_sha256":"c931e5d960cc9e5b0b02a7d4c088fd6b1679c3d3a14c8fa78fdf78fdfe77d939","points":60000,"capture_seconds":29.45},"scene":{"pass":false,"available_class_nodes":3,"scene_labels":["plate","plate","mug","mug","fork","fork","fork"],"assigned":[{"iou":0.7275,"neighbor_leakage":0.0,"pass":true,"node":"fork-2","label":"fork","geometry":"flat-tool","reference_index":0},{"iou":0.33,"neighbor_leakage":0.0,"pass":false,"node":"object-5","label":"fork","geometry":"flat-tool","reference_index":1}],"glb_sha256":"13102b3ec464c4c026837dfd3f8e8a10474705ee30b92bda16dd526667cc5456","capture_seconds":72.66,"isolated":{"pass":true,"assigned":[{"iou":0.7275,"neighbor_leakage":0.0,"pass":true,"reference_index":0,"node":"fork-2"},{"iou":0.7599,"neighbor_leakage":0.0,"pass":true,"reference_index":1,"node":"object-5"}]}}}}},
+    "V07": {"split":"second_holdout","coco_split":"val2017","coco_id":95786,"size":[500,334],"sha256":"6b4e7b4112fd2ac4e932fd97d47f0b4c5a4f01cdb55c16ba746a413b532f6995","category":"cup","target_index":0,"prompt":"选中前景里偏右下方、杯口朝上且能看到内壁的矮杯。","instances":[{"annotation_id":671185,"polygons":[[[458.04,264.58],[444.59,334.0],[236.86,333.32],[234.62,262.34],[239.85,206.3],[280.67,174.36],[311.24,163.51],[348.21,164.0],[378.78,167.45],[417.72,176.33],[444.83,194.08],[457.16,220.2],[461.59,252.25]]]},{"annotation_id":676406,"polygons":[[[447.42,8.04],[435.81,106.27],[409.02,172.36],[375.08,166.11],[311.67,160.75],[272.38,176.82],[251.84,198.26],[227.73,190.22],[230.41,136.64],[212.55,93.77],[187.54,71.44],[184.86,0.0],[445.63,1.79]]]}],"source":"http://farm4.staticflickr.com/3274/2700096780_3463231d72_z.jpg","license":{"url":"http://creativecommons.org/licenses/by-nc-sa/2.0/","id":1,"name":"Attribution-NonCommercial-ShareAlike License"},"source_class_instances":2,"reference_note":"Both visible COCO mask polygons were checked against the photograph.","box_intersection_over_smaller":0.1911,"visible_gap_pixels":0.0,"proximity":"touching_or_within_1pct","results":{"stage1_8":{"target":{"pass":true,"available_class_nodes":1,"scene_labels":["前景里偏右下方的矮杯"],"assigned":[{"iou":0.8691,"neighbor_leakage":0.0,"pass":true,"node":"target","label":"前景里偏右下方的矮杯","geometry":"cup-profile","reference_index":0}],"glb_sha256":"be38901a72c1213d45e962c58e3b4d9d2f3cbc32e8df72591f4990ca4fc3a7e7","ply_sha256":"6a64d1fdca225e339e8219c76785150ab28c14a6bce0978fd52142ce8b73efe5","points":45000,"capture_seconds":8.22},"scene":{"pass":false,"available_class_nodes":1,"scene_labels":["vase","vase","mug"],"assigned":[{"iou":0.9409,"neighbor_leakage":0.0001,"pass":true,"node":"object-3","label":"mug","geometry":"cup-profile","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"ba4ffee7c065468c98eefa87e341c3e3be2748c2263b19d3a74207b76cb1f6c2","capture_seconds":5.21,"isolated":{"pass":false,"assigned":[{"iou":0.9409,"neighbor_leakage":0.0001,"pass":true,"reference_index":0,"node":"object-3"},{"pass":false,"reference_index":1,"node":null}]}}},"stage1_27":{"target":{"pass":true,"available_class_nodes":1,"scene_labels":["矮杯"],"assigned":[{"iou":0.9326,"neighbor_leakage":0.0044,"pass":true,"node":"target","label":"矮杯","geometry":"cup-profile","reference_index":0}],"glb_sha256":"6c876e5f873b8072721599b1b20cfb4425cb3e9b0c02fb7666dd5aaeda392804","ply_sha256":"28b8368145bccb79e961f16053c7961bcdec5612406ab0833ab99d3684531ae8","points":60000,"capture_seconds":7.54},"scene":{"pass":false,"available_class_nodes":1,"scene_labels":["vase","vase","cup"],"assigned":[{"iou":0.9276,"neighbor_leakage":0.0066,"pass":true,"node":"object-3","label":"cup","geometry":"cup-profile","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"82c3460ba5628f378f1003d67ea0b423742070068a6a5f2da848df49b3d74aa5","capture_seconds":15.69,"isolated":{"pass":false,"assigned":[{"iou":0.9276,"neighbor_leakage":0.0066,"pass":true,"reference_index":0,"node":"object-3"},{"pass":false,"reference_index":1,"node":null}]}}},"stage2_8":{"target":{"pass":true,"available_class_nodes":1,"scene_labels":["前景里偏右下方的矮杯"],"assigned":[{"iou":0.8691,"neighbor_leakage":0.0,"pass":true,"node":"target","label":"前景里偏右下方的矮杯","geometry":"cup-profile","reference_index":0}],"glb_sha256":"c5064f85cad2e4f7a7b7f354229edf7a9c7dc947afe024ef41fe23f614c33c02","ply_sha256":"6a64d1fdca225e339e8219c76785150ab28c14a6bce0978fd52142ce8b73efe5","points":45000,"capture_seconds":33.72},"scene":{"pass":false,"available_class_nodes":1,"scene_labels":["vase","vase","mug"],"assigned":[{"iou":0.9409,"neighbor_leakage":0.0001,"pass":true,"node":"object-3","label":"mug","geometry":"cup-profile","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"isolated":{"pass":false,"assigned":[{"iou":0.9409,"neighbor_leakage":0.0001,"pass":true,"reference_index":0,"node":"object-3"},{"pass":false,"reference_index":1,"node":null}]},"glb_sha256":"2a61bf3337114460efa905e1748d9bb454b0b6dba87bcccdf7eb54c1210c390a","capture_seconds":18.14}},"stage2_27":{"target":{"pass":true,"available_class_nodes":1,"scene_labels":["矮杯"],"assigned":[{"iou":0.9326,"neighbor_leakage":0.0044,"pass":true,"node":"target","label":"矮杯","geometry":"cup-profile","reference_index":0}],"glb_sha256":"94e5ca3ad7104c4d4482d542388c0a9188ae9f09915adb3e22480e6e6948dd0a","ply_sha256":"28b8368145bccb79e961f16053c7961bcdec5612406ab0833ab99d3684531ae8","points":60000,"capture_seconds":17.97},"scene":{"pass":false,"available_class_nodes":1,"scene_labels":["vase","vase","cup"],"assigned":[{"iou":0.9276,"neighbor_leakage":0.0066,"pass":true,"node":"object-3","label":"cup","geometry":"cup-profile","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"00a131682a78d51e57b603a6b2f507c910f1482984bd2a3b4549a4e53c40f56f","capture_seconds":13.31,"isolated":{"pass":false,"assigned":[{"iou":0.9276,"neighbor_leakage":0.0066,"pass":true,"reference_index":0,"node":"object-3"},{"pass":false,"reference_index":1,"node":null}]}}}}},
+    "V08": {"split":"second_holdout","coco_split":"val2017","coco_id":319617,"size":[320,240],"sha256":"41e260243d74b902bd34a799086d8d0a762ae08a9f64a4c99287ece339d21e7a","category":"cup","target_index":0,"prompt":"选择后面透明、没有装深色饮料的那只玻璃杯。","instances":[{"annotation_id":674035,"polygons":[[[89.53,17.26],[82.52,13.48],[70.11,12.4],[55.55,15.64],[38.29,21.57],[28.04,26.97],[16.18,40.99],[15.64,50.16],[17.8,58.25],[32.36,79.82],[42.61,79.28],[55.55,83.6],[61.48,90.07],[66.88,97.08],[79.82,120.27],[87.37,123.51],[103.55,119.19],[113.8,106.25],[116.49,94.38],[112.72,88.45],[101.93,58.25]]]},{"annotation_id":674731,"polygons":[[[0.54,87.3],[27.57,79.73],[51.35,80.27],[60.54,86.22],[107.03,174.32],[103.78,193.24],[94.05,212.16],[66.49,232.7],[40.0,235.41],[27.03,232.16],[5.95,209.46],[0.0,200.27],[0.0,89.46]]]}],"source":"http://farm1.staticflickr.com/40/79665940_3a62f3e9f1_z.jpg","license":{"url":"http://creativecommons.org/licenses/by-nc-sa/2.0/","id":1,"name":"Attribution-NonCommercial-ShareAlike License"},"source_class_instances":2,"reference_note":"Both visible COCO mask polygons were checked against the photograph.","box_intersection_over_smaller":0.3571,"visible_gap_pixels":0.0,"proximity":"touching_or_within_1pct","results":{"stage1_8":{"target":{"pass":true,"available_class_nodes":1,"scene_labels":["透明的玻璃杯"],"assigned":[{"iou":0.8199,"neighbor_leakage":0.0561,"pass":true,"node":"target","label":"透明的玻璃杯","geometry":"cup-profile","reference_index":0}],"glb_sha256":"39c1258b67832f66e117ddc1fcce474f7028e12c918cae89416887260680606a","ply_sha256":"4dfdd723cbe66e6b1a9bb089430deabb431542aad0ce0b70c012fd0b0e04ec94","points":45000,"capture_seconds":7.04},"scene":{"pass":false,"available_class_nodes":1,"scene_labels":["tray","hot dog","glass"],"assigned":[{"pass":false,"reason":"no_distinct_class_mesh","reference_index":0},{"iou":0.3358,"neighbor_leakage":0.2025,"pass":false,"node":"object-3","label":"glass","geometry":"TripoSR","reference_index":1}],"glb_sha256":"ecfa83aca14e3cb0fcb548d02cbcc4d96fbd4e8e7046c1a2890fd8564d7be180","capture_seconds":19.59,"isolated":{"pass":false,"assigned":[{"pass":false,"reference_index":0,"node":null},{"iou":0.3358,"neighbor_leakage":0.2025,"pass":false,"reference_index":1,"node":"object-3"}]}}},"stage1_27":{"target":{"pass":true,"available_class_nodes":1,"scene_labels":["玻璃杯"],"assigned":[{"iou":0.7463,"neighbor_leakage":0.066,"pass":true,"node":"target","label":"玻璃杯","geometry":"cup-profile","reference_index":0}],"glb_sha256":"ffce0ef5c0758b39d6e2c2932e3f662c8a5cbd06b71a86feb16be07ac0dc3130","ply_sha256":"6153f1dce928bbf5407ff59b3270338b2f2492515dcc32efb88570da0ee559a9","points":60000,"capture_seconds":6.53},"scene":{"pass":true,"available_class_nodes":2,"scene_labels":["hotdog","glass","glass"],"assigned":[{"iou":0.7819,"neighbor_leakage":0.0575,"pass":true,"node":"object-3","label":"glass","geometry":"TripoSR","reference_index":0},{"iou":0.7876,"neighbor_leakage":0.0,"pass":true,"node":"object-2","label":"glass","geometry":"TripoSR","reference_index":1}],"glb_sha256":"2e90d46aadea7f42692dd5dc5d5add1b35d091fcd65344d2c882066c0941b28d","capture_seconds":11.13,"isolated":{"pass":true,"assigned":[{"iou":0.7819,"neighbor_leakage":0.0575,"pass":true,"reference_index":0,"node":"object-3"},{"iou":0.7876,"neighbor_leakage":0.0,"pass":true,"reference_index":1,"node":"object-2"}]}}},"stage2_8":{"target":{"pass":true,"available_class_nodes":1,"scene_labels":["透明的玻璃杯"],"assigned":[{"iou":0.8199,"neighbor_leakage":0.0561,"pass":true,"node":"target","label":"透明的玻璃杯","geometry":"cup-profile","reference_index":0}],"glb_sha256":"c17339e09f5aeb6ffbcc6c3ddb17e0b5617f3465dab70577461bb1fd9bb94843","ply_sha256":"4dfdd723cbe66e6b1a9bb089430deabb431542aad0ce0b70c012fd0b0e04ec94","points":45000,"capture_seconds":11.55},"scene":{"pass":false,"available_class_nodes":1,"scene_labels":["tray","hot dog","glass"],"assigned":[{"pass":false,"reason":"no_distinct_class_mesh","reference_index":0},{"iou":0.3358,"neighbor_leakage":0.2025,"pass":false,"node":"object-3","label":"glass","geometry":"TripoSR","reference_index":1}],"isolated":{"pass":false,"assigned":[{"pass":false,"reference_index":0,"node":null},{"iou":0.3358,"neighbor_leakage":0.2025,"pass":false,"reference_index":1,"node":"object-3"}]},"glb_sha256":"c56f2aa5cd51024a8946f2007d8678dcbe4a3470307f4ce4d7e5a8b3c03a1a96","capture_seconds":36.45}},"stage2_27":{"target":{"pass":true,"available_class_nodes":1,"scene_labels":["玻璃杯"],"assigned":[{"iou":0.7463,"neighbor_leakage":0.066,"pass":true,"node":"target","label":"玻璃杯","geometry":"cup-profile","reference_index":0}],"glb_sha256":"9c1a4e4fae54cb82e02cd15b06b5dad5ce9c45a9b206e0a9c1aaae03f9cf1c7a","ply_sha256":"6153f1dce928bbf5407ff59b3270338b2f2492515dcc32efb88570da0ee559a9","points":60000,"capture_seconds":7.39},"scene":{"pass":true,"available_class_nodes":2,"scene_labels":["hotdog","glass","glass"],"assigned":[{"iou":0.7819,"neighbor_leakage":0.0575,"pass":true,"node":"object-3","label":"glass","geometry":"TripoSR","reference_index":0},{"iou":0.7876,"neighbor_leakage":0.0,"pass":true,"node":"object-2","label":"glass","geometry":"TripoSR","reference_index":1}],"glb_sha256":"a837f4a32078b534e54c2a6fadc2e49dd13157803f531c531f488604de61f645","capture_seconds":34.61,"isolated":{"pass":true,"assigned":[{"iou":0.7819,"neighbor_leakage":0.0575,"pass":true,"reference_index":0,"node":"object-3"},{"iou":0.7876,"neighbor_leakage":0.0,"pass":true,"reference_index":1,"node":"object-2"}]}}}}},
+    "V09": {"split":"second_holdout","coco_split":"val2017","coco_id":555009,"size":[500,375],"sha256":"01d975300362169fe1d5bbdf664f28873201678c9e6679080e69aba4deb1ca27","category":"bottle","target_index":1,"prompt":"选中显示器右边两只玻璃瓶中，位于左边且能完整看到瓶口的那只。","instances":[{"annotation_id":91101,"polygons":[[[499.88,120.0],[494.83,124.37],[497.52,135.48],[480.35,181.62],[472.94,226.06],[476.98,241.89],[488.43,245.59],[498.2,244.58]]]},{"annotation_id":93012,"polygons":[[[473.39,224.19],[450.0,216.94],[454.03,174.19],[458.06,155.65],[471.77,136.29],[472.58,120.97],[475.81,115.32],[495.97,112.9],[489.52,139.52],[490.32,153.23],[478.23,187.1],[478.23,204.03],[474.19,223.39]]]}],"source":"http://farm1.staticflickr.com/22/30339463_78c837ba54_z.jpg","license":{"url":"http://creativecommons.org/licenses/by-sa/2.0/","id":5,"name":"Attribution-ShareAlike License"},"source_class_instances":2,"reference_note":"Both visible COCO mask polygons were checked against the photograph.","box_intersection_over_smaller":0.7092,"visible_gap_pixels":0.0,"proximity":"touching_or_within_1pct","results":{"stage1_8":{"target":{"capture_seconds":94.05,"pass":false,"reason":"web_export_failed","error":"Locator expected to be visible\nActual value: None\nError: element(s) not found \nCall log:\n  - Expect \"to_be_visible\" get_by_text(\"下载全表面估计 PLY\", exact=True) with timeout 90000ms\n  - waiting for get_by_text(\"下载全表面估计 PLY\", exact=True)"},"scene":{"pass":false,"available_class_nodes":0,"scene_labels":["table","monitor","monitor","laptop"],"assigned":[{"pass":false,"reason":"no_distinct_class_mesh","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"899d91cc552dabbb994c42e4675870d278582ed05192b9ebd4c5f636494160df","capture_seconds":8.36,"isolated":{"pass":false,"assigned":[{"pass":false,"reference_index":0,"node":null},{"pass":false,"reference_index":1,"node":null}]}}},"stage1_27":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["玻璃瓶"],"assigned":[{"iou":0.4228,"neighbor_leakage":0.2662,"pass":false,"node":"target","label":"玻璃瓶","geometry":"TripoSR","reference_index":1}],"glb_sha256":"56c1ea6e444d9f82e1fc7a3ce11c1774e0c62ab12f127c42cd5a2d2b5d090692","ply_sha256":"0a7c85fd56c2dcf1139a80f3b548ad4612ee4ef911f050988eee402efe3694ea","points":60000,"capture_seconds":7.61},"scene":{"pass":false,"available_class_nodes":0,"scene_labels":["monitor","monitor","laptop","keyboard"],"assigned":[{"pass":false,"reason":"no_distinct_class_mesh","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"f992637cae118103479de8d55279d33cfcc8ff2db7a51289fc58bb2fc7f7d691","capture_seconds":7.81,"isolated":{"pass":false,"assigned":[{"pass":false,"reference_index":0,"node":null},{"pass":false,"reference_index":1,"node":null}]}}},"stage2_8":{"target":{"capture_seconds":125.27,"pass":false,"reason":"web_export_failed","error":"Locator expected to be visible\nActual value: None\nError: element(s) not found \nCall log:\n  - Expect \"to_be_visible\" get_by_text(\"下载全表面估计 PLY\", exact=True) with timeout 90000ms\n  - waiting for get_by_text(\"下载全表面估计 PLY\", exact=True)","browser_diagnostic_replay":{"selected_status":"目标：玻璃瓶 · 17 个目标点 · 相对尺度","completion_status":"当前只得到可见轮廓的近似厚度。可修正目标掩码后重试。","ply_link_count":0}},"scene":{"pass":false,"available_class_nodes":0,"scene_labels":["table","monitor","monitor","laptop"],"assigned":[{"pass":false,"reason":"no_distinct_class_mesh","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"isolated":{"pass":false,"assigned":[{"pass":false,"reference_index":0,"node":null},{"pass":false,"reference_index":1,"node":null}]},"glb_sha256":"c361b6b9604cec90c707dbbc9442f23350490626f4cb552ac03ef86ed724ac1e","capture_seconds":10.55}},"stage2_27":{"target":{"pass":false,"available_class_nodes":1,"scene_labels":["玻璃瓶"],"assigned":[{"iou":0.4228,"neighbor_leakage":0.2662,"pass":false,"node":"target","label":"玻璃瓶","geometry":"TripoSR","reference_index":1}],"glb_sha256":"6878ce96fe696cd4ba02ad4e9361e55f071e04973db7733c0855e0dc23479960","ply_sha256":"0a7c85fd56c2dcf1139a80f3b548ad4612ee4ef911f050988eee402efe3694ea","points":60000,"capture_seconds":21.73},"scene":{"pass":false,"available_class_nodes":0,"scene_labels":["monitor","monitor","laptop","keyboard"],"assigned":[{"pass":false,"reason":"no_distinct_class_mesh","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"b7fdb7bf8010c58744763773bae38333735ba4491896a903ae0c9cd84913c51b","capture_seconds":19.64,"isolated":{"pass":false,"assigned":[{"pass":false,"reference_index":0,"node":null},{"pass":false,"reference_index":1,"node":null}]}}}}},
+    "V10": {"split":"second_holdout","coco_split":"val2017","coco_id":537506,"size":[600,400],"sha256":"eb926dac8bba2ef2c30db3833fddf6229c21b5d3331f20da193b86231060a4ef","category":"apple","target_index":0,"prompt":"选中靠前、靠左，挡住后面另一个红苹果的那只苹果。","instances":[{"annotation_id":1047141,"polygons":[[[390.63,243.65],[380.33,268.94],[379.39,284.87],[384.07,298.92],[411.24,323.28],[429.04,340.14],[461.83,346.69],[499.3,330.77],[514.29,312.03],[516.16,285.8],[508.67,257.7],[493.68,241.78],[474.0,234.28],[458.08,223.98],[437.47,218.36],[415.93,218.36],[401.87,228.66],[392.51,244.59]]]},{"annotation_id":1048243,"polygons":[[[444.24,217.41],[449.88,207.06],[461.18,198.59],[473.41,196.71],[486.59,194.82],[498.82,195.76],[510.12,200.47],[520.47,206.12],[546.82,233.41],[548.71,244.71],[545.88,260.71],[527.06,294.59],[515.76,290.82],[512.0,266.35],[503.53,256.0],[494.12,244.71],[472.47,235.29],[460.24,228.71]]]}],"source":"http://farm6.staticflickr.com/5289/5228834834_2e1298e079_z.jpg","license":{"url":"http://creativecommons.org/licenses/by-nc-nd/2.0/","id":3,"name":"Attribution-NonCommercial-NoDerivs License"},"source_class_instances":2,"reference_note":"Both visible COCO mask polygons were checked against the photograph.","box_intersection_over_smaller":0.526,"visible_gap_pixels":0.0,"proximity":"touching_or_within_1pct","results":{"stage1_8":{"target":{"pass":true,"available_class_nodes":1,"scene_labels":["靠前、靠左，挡住后面另一个红苹果的那只苹果"],"assigned":[{"iou":0.5933,"neighbor_leakage":0.0483,"pass":true,"node":"target","label":"靠前、靠左，挡住后面另一个红苹果的那只苹果","geometry":"fruit-profile","reference_index":0}],"glb_sha256":"144a1fdcbc04bb284201e5d8416b1311d2f20f4aa5babf42fb5fbef1ddec8d11","ply_sha256":"296c34ed5fabd2a7e597f641e686bde3b477224a9d23b1631c2773b3add2f338","points":45000,"capture_seconds":4.74},"scene":{"pass":false,"available_class_nodes":1,"scene_labels":["umbrella","car","person","apple"],"assigned":[{"iou":0.6086,"neighbor_leakage":0.0694,"pass":true,"node":"object-4","label":"apple","geometry":"fruit-profile","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"736a469d10749f2df2f63c02b28448c2ac6ddc3bde5f0d0d80378cbe18a64788","capture_seconds":6.39,"isolated":{"pass":false,"assigned":[{"iou":0.6086,"neighbor_leakage":0.0694,"pass":true,"reference_index":0,"node":"object-4"},{"pass":false,"reference_index":1,"node":null}]}}},"stage1_27":{"target":{"pass":true,"available_class_nodes":1,"scene_labels":["红苹果"],"assigned":[{"iou":0.9373,"neighbor_leakage":0.027,"pass":true,"node":"target","label":"红苹果","geometry":"fruit-profile","reference_index":0}],"glb_sha256":"7303ac60a8b4516862fb98945bb790f01b99754f2a216bde796093667911e159","ply_sha256":"8f83a4b2264d9be88f4dcb36c40263317e290be7fa9ad319dcca08fddf786911","points":60000,"capture_seconds":7.1},"scene":{"pass":false,"available_class_nodes":1,"scene_labels":["car","umbrella","umbrella","apple"],"assigned":[{"iou":0.9376,"neighbor_leakage":0.0292,"pass":true,"node":"object-4","label":"apple","geometry":"fruit-profile","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"deb4e78798614afff023cf92cc8a9a5ca8deb9191185f95c339a027d7c6933fc","capture_seconds":8.82,"isolated":{"pass":false,"assigned":[{"iou":0.9376,"neighbor_leakage":0.0292,"pass":true,"reference_index":0,"node":"object-4"},{"pass":false,"reference_index":1,"node":null}]}}},"stage2_8":{"target":{"pass":true,"available_class_nodes":1,"scene_labels":["靠前、靠左，挡住后面另一个红苹果的那只苹果"],"assigned":[{"iou":0.5933,"neighbor_leakage":0.0483,"pass":true,"node":"target","label":"靠前、靠左，挡住后面另一个红苹果的那只苹果","geometry":"fruit-profile","reference_index":0}],"glb_sha256":"055c9c0d73b743e48650d585959e12f2cc155678b91bbe275b1ab457a48d03fe","ply_sha256":"296c34ed5fabd2a7e597f641e686bde3b477224a9d23b1631c2773b3add2f338","points":45000,"capture_seconds":9.48},"scene":{"pass":false,"available_class_nodes":1,"scene_labels":["umbrella","car","person","apple"],"assigned":[{"iou":0.6086,"neighbor_leakage":0.0694,"pass":true,"node":"object-4","label":"apple","geometry":"fruit-profile","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"isolated":{"pass":false,"assigned":[{"iou":0.6086,"neighbor_leakage":0.0694,"pass":true,"reference_index":0,"node":"object-4"},{"pass":false,"reference_index":1,"node":null}]},"glb_sha256":"4b235fb30755aa5a8caa5121d8db75b2c5de8fc55e7dc89905dd16ce0a915ea9","capture_seconds":12.28}},"stage2_27":{"target":{"pass":true,"available_class_nodes":1,"scene_labels":["红苹果"],"assigned":[{"iou":0.9373,"neighbor_leakage":0.027,"pass":true,"node":"target","label":"红苹果","geometry":"fruit-profile","reference_index":0}],"glb_sha256":"1e6f9a1d17243e18e326e2b8a9c0ecfde7014250798ec75c1c0d374bc2b4687a","ply_sha256":"8f83a4b2264d9be88f4dcb36c40263317e290be7fa9ad319dcca08fddf786911","points":60000,"capture_seconds":15.6},"scene":{"pass":false,"available_class_nodes":1,"scene_labels":["car","umbrella","umbrella","apple"],"assigned":[{"iou":0.9376,"neighbor_leakage":0.0292,"pass":true,"node":"object-4","label":"apple","geometry":"fruit-profile","reference_index":0},{"pass":false,"reason":"no_distinct_class_mesh","reference_index":1}],"glb_sha256":"20594820d6dfba833e79d60b4b721e9c3357c785b4a066067f309f2864f905a2","capture_seconds":16.36,"isolated":{"pass":false,"assigned":[{"iou":0.9376,"neighbor_leakage":0.0292,"pass":true,"reference_index":0,"node":"object-4"},{"pass":false,"reference_index":1,"node":null}]}}}}}
+  },
+  "annotation_credit": {
+  "author": "COCO Consortium",
+  "license": "CC BY 4.0",
+  "terms": "https://cocodataset.org/dataset/termsofuse.htm",
+  "changes": "Polygon coordinates regrouped into points and rasterized for evaluation."
+},
+  "freeze_sha256": "d17bf0319daf91c2080cb2d583e77482a0c502999a4a60b2124bc385919945ae",
+  "seal_reproduction": "Same JSON serialization as instance_checks.json. Hash protocol and cases in original order, removing only each case.results.",
+  "profiles": {
+  "stage1_8": "First optimization, gpu16",
+  "stage1_27": "First optimization, lab96",
+  "stage2_8": "Second optimization, gpu16",
+  "stage2_27": "Second optimization, lab96"
+},
+  "isolation_note": "The same two globally assigned scene meshes are projected one at a time without other meshes hiding them; compare to the frozen visible reference. This diagnoses assembly occlusion and does not replace the primary assembled-scene gate. A completed hidden surface can lower visible-mask IoU in isolation.",
+  "capture": "Fresh browser upload, automatic whole scene from the standard image-only button; independent selected-object flow with the frozen Chinese prompt, complete PLY and selected GLB export. The final lightweight run split cases V01–08 / V09–10 between two identical frozen servers; timings include other queued tests. Side camera control checked in both flows. capture_seconds is wall-clock time including queueing/browser/downloads.",
+  "summary": {
+  "stage1_8": {
+    "all": {
+      "photos": 10,
+      "target": {
+        "pass": 4,
+        "tested": 10,
+        "median_capture_seconds": 12.975
+      },
+      "scene": {
+        "pass": 0,
+        "tested": 10,
+        "reference_instance_pass": 2,
+        "reference_instances": 20,
+        "pair_pass_in_isolation": 0,
+        "only_fails_after_assembly": 0,
+        "at_least_two_class_nodes": 0,
+        "median_capture_seconds": 14.27
+      },
+      "both": 0
+    },
+    "spoons": {
+      "photos": 5,
+      "target": {
+        "pass": 0,
+        "tested": 5,
+        "median_capture_seconds": 13.6
+      },
+      "scene": {
+        "pass": 0,
+        "tested": 5,
+        "reference_instance_pass": 0,
+        "reference_instances": 10,
+        "pair_pass_in_isolation": 0,
+        "only_fails_after_assembly": 0,
+        "at_least_two_class_nodes": 0,
+        "median_capture_seconds": 27.41
+      },
+      "both": 0
+    },
+    "cutlery": {
+      "photos": 6,
+      "target": {
+        "pass": 1,
+        "tested": 6,
+        "median_capture_seconds": 15.19
+      },
+      "scene": {
+        "pass": 0,
+        "tested": 6,
+        "reference_instance_pass": 0,
+        "reference_instances": 12,
+        "pair_pass_in_isolation": 0,
+        "only_fails_after_assembly": 0,
+        "at_least_two_class_nodes": 0,
+        "median_capture_seconds": 31.7
+      },
+      "both": 0
+    },
+    "other": {
+      "photos": 4,
+      "target": {
+        "pass": 3,
+        "tested": 4,
+        "median_capture_seconds": 7.63
+      },
+      "scene": {
+        "pass": 0,
+        "tested": 4,
+        "reference_instance_pass": 2,
+        "reference_instances": 8,
+        "pair_pass_in_isolation": 0,
+        "only_fails_after_assembly": 0,
+        "at_least_two_class_nodes": 0,
+        "median_capture_seconds": 7.375
+      },
+      "both": 0
+    }
+  },
+  "stage1_27": {
+    "all": {
+      "photos": 10,
+      "target": {
+        "pass": 4,
+        "tested": 10,
+        "median_capture_seconds": 21.455
+      },
+      "scene": {
+        "pass": 1,
+        "tested": 10,
+        "reference_instance_pass": 5,
+        "reference_instances": 20,
+        "pair_pass_in_isolation": 1,
+        "only_fails_after_assembly": 0,
+        "at_least_two_class_nodes": 2,
+        "median_capture_seconds": 27.595
+      },
+      "both": 1
+    },
+    "spoons": {
+      "photos": 5,
+      "target": {
+        "pass": 0,
+        "tested": 5,
+        "median_capture_seconds": 25.23
+      },
+      "scene": {
+        "pass": 0,
+        "tested": 5,
+        "reference_instance_pass": 1,
+        "reference_instances": 10,
+        "pair_pass_in_isolation": 0,
+        "only_fails_after_assembly": 0,
+        "at_least_two_class_nodes": 1,
+        "median_capture_seconds": 39.9
+      },
+      "both": 0
+    },
+    "cutlery": {
+      "photos": 6,
+      "target": {
+        "pass": 1,
+        "tested": 6,
+        "median_capture_seconds": 29.14
+      },
+      "scene": {
+        "pass": 0,
+        "tested": 6,
+        "reference_instance_pass": 1,
+        "reference_instances": 12,
+        "pair_pass_in_isolation": 0,
+        "only_fails_after_assembly": 0,
+        "at_least_two_class_nodes": 1,
+        "median_capture_seconds": 41.835
+      },
+      "both": 0
+    },
+    "other": {
+      "photos": 4,
+      "target": {
+        "pass": 3,
+        "tested": 4,
+        "median_capture_seconds": 7.32
+      },
+      "scene": {
+        "pass": 1,
+        "tested": 4,
+        "reference_instance_pass": 4,
+        "reference_instances": 8,
+        "pair_pass_in_isolation": 1,
+        "only_fails_after_assembly": 0,
+        "at_least_two_class_nodes": 1,
+        "median_capture_seconds": 9.975
+      },
+      "both": 1
+    }
+  },
+  "stage2_8": {
+    "all": {
+      "photos": 10,
+      "target": {
+        "pass": 4,
+        "tested": 10,
+        "median_capture_seconds": 54.085
+      },
+      "scene": {
+        "pass": 1,
+        "tested": 10,
+        "reference_instance_pass": 6,
+        "reference_instances": 20,
+        "pair_pass_in_isolation": 2,
+        "only_fails_after_assembly": 1,
+        "at_least_two_class_nodes": 5,
+        "median_capture_seconds": 49.305
+      },
+      "both": 0
+    },
+    "spoons": {
+      "photos": 5,
+      "target": {
+        "pass": 0,
+        "tested": 5,
+        "median_capture_seconds": 73.02
+      },
+      "scene": {
+        "pass": 1,
+        "tested": 5,
+        "reference_instance_pass": 3,
+        "reference_instances": 10,
+        "pair_pass_in_isolation": 1,
+        "only_fails_after_assembly": 0,
+        "at_least_two_class_nodes": 4,
+        "median_capture_seconds": 76.8
+      },
+      "both": 0
+    },
+    "cutlery": {
+      "photos": 6,
+      "target": {
+        "pass": 1,
+        "tested": 6,
+        "median_capture_seconds": 75.795
+      },
+      "scene": {
+        "pass": 1,
+        "tested": 6,
+        "reference_instance_pass": 4,
+        "reference_instances": 12,
+        "pair_pass_in_isolation": 2,
+        "only_fails_after_assembly": 1,
+        "at_least_two_class_nodes": 5,
+        "median_capture_seconds": 75.415
+      },
+      "both": 0
+    },
+    "other": {
+      "photos": 4,
+      "target": {
+        "pass": 3,
+        "tested": 4,
+        "median_capture_seconds": 22.635
+      },
+      "scene": {
+        "pass": 0,
+        "tested": 4,
+        "reference_instance_pass": 2,
+        "reference_instances": 8,
+        "pair_pass_in_isolation": 0,
+        "only_fails_after_assembly": 0,
+        "at_least_two_class_nodes": 0,
+        "median_capture_seconds": 15.21
+      },
+      "both": 0
+    }
+  },
+  "stage2_27": {
+    "all": {
+      "photos": 10,
+      "target": {
+        "pass": 6,
+        "tested": 10,
+        "median_capture_seconds": 25.59
+      },
+      "scene": {
+        "pass": 2,
+        "tested": 10,
+        "reference_instance_pass": 8,
+        "reference_instances": 20,
+        "pair_pass_in_isolation": 3,
+        "only_fails_after_assembly": 1,
+        "at_least_two_class_nodes": 6,
+        "median_capture_seconds": 27.09
+      },
+      "both": 2
+    },
+    "spoons": {
+      "photos": 5,
+      "target": {
+        "pass": 2,
+        "tested": 5,
+        "median_capture_seconds": 37.31
+      },
+      "scene": {
+        "pass": 1,
+        "tested": 5,
+        "reference_instance_pass": 3,
+        "reference_instances": 10,
+        "pair_pass_in_isolation": 1,
+        "only_fails_after_assembly": 0,
+        "at_least_two_class_nodes": 4,
+        "median_capture_seconds": 34.54
+      },
+      "both": 1
+    },
+    "cutlery": {
+      "photos": 6,
+      "target": {
+        "pass": 3,
+        "tested": 6,
+        "median_capture_seconds": 36.085
+      },
+      "scene": {
+        "pass": 1,
+        "tested": 6,
+        "reference_instance_pass": 4,
+        "reference_instances": 12,
+        "pair_pass_in_isolation": 2,
+        "only_fails_after_assembly": 1,
+        "at_least_two_class_nodes": 5,
+        "median_capture_seconds": 53.6
+      },
+      "both": 1
+    },
+    "other": {
+      "photos": 4,
+      "target": {
+        "pass": 3,
+        "tested": 4,
+        "median_capture_seconds": 16.785
+      },
+      "scene": {
+        "pass": 1,
+        "tested": 4,
+        "reference_instance_pass": 4,
+        "reference_instances": 8,
+        "pair_pass_in_isolation": 1,
+        "only_fails_after_assembly": 0,
+        "at_least_two_class_nodes": 1,
+        "median_capture_seconds": 18.0
+      },
+      "both": 1
+    }
+  }
+},
+  "strata": {
+  "stage1_8": {
+    "category": {
+      "spoon": {
+        "photos": 5,
+        "target_pass": 0,
+        "scene_pass": 0
+      },
+      "fork": {
+        "photos": 1,
+        "target_pass": 1,
+        "scene_pass": 0
+      },
+      "cup": {
+        "photos": 2,
+        "target_pass": 2,
+        "scene_pass": 0
+      },
+      "bottle": {
+        "photos": 1,
+        "target_pass": 0,
+        "scene_pass": 0
+      },
+      "apple": {
+        "photos": 1,
+        "target_pass": 1,
+        "scene_pass": 0
+      }
+    },
+    "proximity": {
+      "touching_or_within_1pct": {
+        "photos": 7,
+        "target_pass": 3,
+        "scene_pass": 0
+      },
+      "bbox_overlap_separated_silhouettes": {
+        "photos": 3,
+        "target_pass": 1,
+        "scene_pass": 0
+      }
+    }
+  },
+  "stage1_27": {
+    "category": {
+      "spoon": {
+        "photos": 5,
+        "target_pass": 0,
+        "scene_pass": 0
+      },
+      "fork": {
+        "photos": 1,
+        "target_pass": 1,
+        "scene_pass": 0
+      },
+      "cup": {
+        "photos": 2,
+        "target_pass": 2,
+        "scene_pass": 1
+      },
+      "bottle": {
+        "photos": 1,
+        "target_pass": 0,
+        "scene_pass": 0
+      },
+      "apple": {
+        "photos": 1,
+        "target_pass": 1,
+        "scene_pass": 0
+      }
+    },
+    "proximity": {
+      "touching_or_within_1pct": {
+        "photos": 7,
+        "target_pass": 3,
+        "scene_pass": 1
+      },
+      "bbox_overlap_separated_silhouettes": {
+        "photos": 3,
+        "target_pass": 1,
+        "scene_pass": 0
+      }
+    }
+  },
+  "stage2_8": {
+    "category": {
+      "spoon": {
+        "photos": 5,
+        "target_pass": 0,
+        "scene_pass": 1
+      },
+      "fork": {
+        "photos": 1,
+        "target_pass": 1,
+        "scene_pass": 0
+      },
+      "cup": {
+        "photos": 2,
+        "target_pass": 2,
+        "scene_pass": 0
+      },
+      "bottle": {
+        "photos": 1,
+        "target_pass": 0,
+        "scene_pass": 0
+      },
+      "apple": {
+        "photos": 1,
+        "target_pass": 1,
+        "scene_pass": 0
+      }
+    },
+    "proximity": {
+      "touching_or_within_1pct": {
+        "photos": 7,
+        "target_pass": 3,
+        "scene_pass": 0
+      },
+      "bbox_overlap_separated_silhouettes": {
+        "photos": 3,
+        "target_pass": 1,
+        "scene_pass": 1
+      }
+    }
+  },
+  "stage2_27": {
+    "category": {
+      "spoon": {
+        "photos": 5,
+        "target_pass": 2,
+        "scene_pass": 1
+      },
+      "fork": {
+        "photos": 1,
+        "target_pass": 1,
+        "scene_pass": 0
+      },
+      "cup": {
+        "photos": 2,
+        "target_pass": 2,
+        "scene_pass": 1
+      },
+      "bottle": {
+        "photos": 1,
+        "target_pass": 0,
+        "scene_pass": 0
+      },
+      "apple": {
+        "photos": 1,
+        "target_pass": 1,
+        "scene_pass": 0
+      }
+    },
+    "proximity": {
+      "touching_or_within_1pct": {
+        "photos": 7,
+        "target_pass": 4,
+        "scene_pass": 1
+      },
+      "bbox_overlap_separated_silhouettes": {
+        "photos": 3,
+        "target_pass": 2,
+        "scene_pass": 1
+      }
+    }
+  }
+},
+  "browser_exports": {
+  "workflows": 80,
+  "glb_files": 78,
+  "ply_files": 38,
+  "export_failures": 2
+},
+  "runtime_seals": {
+  "stage1": "360af33a2e4fb75b21feee8b9e8bdf602e4684d686b649ce3a6c52eab1df51a1",
+  "stage2": "70fb0611c9d5fca06b3ae41997f398e85e4c68604a60a1a36ca7817107639fc4"
+},
+  "runtime_seal_note": "Digest of ordered SHA-256 file-listing of the implementation (frontend and pipeline Python/JS/CSS, then app.py); genuine deployed version listed separately for each round.",
+  "detector_weights": {
+  "file": "maskrcnn_resnet50_fpn_v2_coco-73cbd019.pth",
+  "sha256": "73cbd0190fcbe3ba339921fbce2c3a0b6bb9126c9a133c85e43a2a8e060a109e",
+  "source": "https://download.pytorch.org/models/maskrcnn_resnet50_fpn_v2_coco-73cbd019.pth",
+  "dataset_note": "Detector uses COCO training weights. The ten photographs for this evaluation come exclusively from val2017."
+},
+  "holdout_governance": "A preliminary second-round runtime was replaced after a regression on the preexisting salad-spoon control. No second-holdout images, predictions, or scores were disclosed to the implementation/report authors before the guarded final runtime was locked. Both final profiles were retested from fresh browser uploads and empty result directories."
+}

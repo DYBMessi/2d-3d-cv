@@ -260,7 +260,8 @@ export function mount(root) {
 
     function showReference() {
         referenceView.hidden = true;
-        const box = metadata?.scene_plan?.objects?.find(item => item.id === selectedObject?.id)?.bbox_uv;
+        const source = metadata?.scene_plan?.objects?.find(item => item.id === selectedObject?.id);
+        const box = source?.bbox_uv;
         if (!photograph?.naturalWidth || !Array.isArray(box) || box.length !== 4 || !box.every(Number.isFinite)) return;
         const [w, h] = [photograph.naturalWidth, photograph.naturalHeight];
         const [x0,y0,x1,y1] = box.map((v,i) => THREE.MathUtils.clamp(v,0,1) * (i%2 ? h : w));
@@ -272,7 +273,25 @@ export function mount(root) {
         const scale = Math.min(280/width, 150/height);
         canvas.width = Math.max(1, Math.round(width*scale));
         canvas.height = Math.max(1, Math.round(height*scale));
-        canvas.getContext("2d").drawImage(photograph, x,y,width,height, 0,0,canvas.width,canvas.height);
+        const context = canvas.getContext("2d");
+        context.drawImage(photograph, x,y,width,height, 0,0,canvas.width,canvas.height);
+        const point = source.handle_uv || source.point_uv;
+        const repeated = selectedObject.instance_category && metadata.objects.some(
+            other => other.id !== selectedObject.id && other.instance_category === selectedObject.instance_category);
+        const marked = repeated && point?.length === 2 && point.every(Number.isFinite);
+        if (marked) {
+            const u = (point[0]*w-x)*canvas.width/width, v = (point[1]*h-y)*canvas.height/height;
+            context.beginPath();
+            context.arc(u, v, 4, 0, 2*Math.PI);
+            context.strokeStyle = "#183b43";
+            context.lineWidth = 3.5;
+            context.stroke();
+            context.strokeStyle = "#7fffe1";
+            context.lineWidth = 1.7;
+            context.stroke();
+        }
+        referenceView.querySelector("figcaption").textContent = marked
+            ? (source.handle_uv ? "原照局部 · 圆圈标出选中的柄" : "原照局部 · 圆圈标出选中的物体") : "原照局部";
         referenceView.hidden = false;
     }
 
@@ -280,7 +299,7 @@ export function mount(root) {
         if (!metadata) return;
         const id = objectChoice.value;
         const objects = metadata.objects || [];
-        const target = objects.find(item => item.id === id) ?? (metadata.scene_type === "object" ? objects[0] : undefined);
+        const target = objects.find(item => item.id === id) ?? (metadata.scene_type === "object" && objects.length === 1 ? objects[0] : undefined);
         selectedObject = target;
         detailButton.hidden = !target?.bounds;
         showReference();

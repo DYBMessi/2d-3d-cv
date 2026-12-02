@@ -2,10 +2,11 @@
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.ndimage import binary_dilation, binary_erosion, label
+from scipy.ndimage import binary_dilation, binary_erosion, distance_transform_edt, label
 
 from .depth import DepthMap
 from .scene_plan import SceneObject
+from .projection import triangle_depth
 from .tree_asset import is_tree
 
 
@@ -77,7 +78,7 @@ def complete_tree_occlusions(frame: DepthMap, objects: list[SceneObject], masks:
     return results
 
 
-def _ray_depths(vertices: np.ndarray, faces: np.ndarray, rays: np.ndarray) -> np.ndarray:
+def _ray_depths(vertices: np.ndarray, faces: np.ndarray, rays: np.ndarray, *, far=False) -> np.ndarray:
     start, second, third = vertices[faces].transpose(1, 0, 2)
     edge1, edge2 = second-start, third-start
     cross1 = np.cross(-start, edge1)
@@ -91,8 +92,101 @@ def _ray_depths(vertices: np.ndarray, faces: np.ndarray, rays: np.ndarray) -> np
         v = np.einsum("ij,j->i", cross1, ray)/divisor
         hit = numerator/divisor
         inside = (u >= 0) & (v >= 0) & (u+v <= 1) & (hit > 0)
-        depths.append(hit[inside].min(initial=np.inf))
+        hits = hit[inside]
+        depths.append(hits.max() if far and hits.size else hits.min(initial=np.inf))
     return np.asarray(depths)
+
+
+def _visible_scoop_axis(masks, heads, ends, dims, length):
+    """Trace the major axis of the photographed scoop to the handle that continues its neck."""
+    center = np.mean(heads, axis=0) * dims
+    radius = .38 * length
+    x0, y0 = np.maximum(0, np.floor(center-radius).astype(int))
+    x1, y1 = np.minimum(dims, np.ceil(center+radius+1).astype(int))
+    y, x = np.ogrid[y0:y1, x0:x1]
+    outline = (masks[0][y0:y1,x0:x1] | masks[1][y0:y1,x0:x1]) & (
+        np.hypot(x-center[0],y-center[1]) <= radius)
+    thickness = distance_transform_edt(outline)
+    body = np.column_stack(np.nonzero(thickness > max(1.7,.23*thickness.max())))[:,::-1]
+    if len(body) < 36:
+        return None
+    eigenvalues, axes = np.linalg.eigh(np.cov(body.T))
+    if eigenvalues[0] <= 0 or eigenvalues[1] < 1.5*eigenvalues[0]:
+        return None
+    stems = (ends-heads)*dims
+    alignment = np.abs(stems @ axes[:,-1]) / np.linalg.norm(stems,axis=1)
+    if alignment.max() > .94 and np.ptp(alignment) > .045:
+        return int(alignment.argmax())
+    return None
+
+
+def nest_spoon_pair(camera, meshes, items, masks, inferred_from=None):
+    """Separate overlapping scoop shells along source rays while keeping their handle ends fixed."""
+    heads, ends = (np.array([getattr(item, attr) for item in items]) for attr in ("point_uv", "handle_uv"))
+    h, w = camera.frame.depth.shape
+    dims = np.array([w,h])
+    length = np.linalg.norm((ends-heads)*dims, axis=1).min()
+    if (length < 18 or np.linalg.norm((heads[0]-heads[1])*dims) > .24*length
+            or np.linalg.norm((ends[0]-ends[1])*dims) < .15*length):
+        return None
+    center = heads.mean(axis=0)*dims
+    offsets = np.linspace(-.21*length,.21*length,13)
+    xy = np.stack(np.meshgrid(offsets,offsets),axis=-1).reshape(-1,2)+center
+    pixels = np.rint(xy).astype(int)
+    pixels = pixels[np.all((pixels >= 0) & (pixels < dims),axis=1)]
+    rays = camera.rays((pixels+.5)/dims)
+    near = np.array([_ray_depths(m.vertices,m.faces,rays) for m in meshes])
+    hit = np.isfinite(near).all(axis=0)
+    if hit.sum() < 12:
+        return None
+    rays, pixels, near = rays[hit], pixels[hit], near[:,hit]
+    visible = np.array([mask[pixels[:,1],pixels[:,0]] for mask in masks])
+    exclusive = np.sum(visible & ~visible[::-1],axis=1)
+    far = np.array([_ray_depths(m.vertices,m.faces,rays,far=True) for m in meshes])
+    gap = .00035*np.median(near)
+    factors = np.min((near[::-1]-gap)/far,axis=1)
+    if items[1].id in items[0].in_front_of or items[0].id in items[1].in_front_of:
+        front = int(items[0].id in items[1].in_front_of)
+        reason = "scene-plan"
+    elif inferred_from and (inferred_from.get(items[0].id) == items[1].id) != (inferred_from.get(items[1].id) == items[0].id):
+        front = int(inferred_from.get(items[0].id) == items[1].id)
+        reason = "visible-rim-over-inferred-bowl"
+    elif exclusive.max() >= max(6,.20*len(rays)) and abs(int(exclusive[0])-int(exclusive[1])) >= .18*len(rays):
+        front = int(exclusive.argmax())
+        reason = "visible-mask"
+    else:
+        traced = _visible_scoop_axis(masks, heads, ends, dims, length)
+        front = int(factors.argmax()) if traced is None else traced
+        reason = "estimated-from-closest-fit" if traced is None else "visible-scoop-to-handle"
+    factor = float(min(1., factors[front]))
+    # A large change signals incompatible fits. For a modest discrepancy split
+    # the displacement between the two bowls so the handles stay on the dish.
+    if factor < .89:
+        return None
+    front_scale = factor if factor >= .94 else np.sqrt(factor)
+    rear_scale = front_scale/factor
+    def displace(index, scale):
+        mesh = meshes[index]
+        uv = camera.project(mesh.vertices)
+        axis = (ends[index]-heads[index])*dims
+        t = ((uv-heads[index])*dims) @ axis / np.dot(axis,axis)
+        weight = np.clip((.94-t)/.53,0,1)
+        weight *= weight*(3-2*weight)
+        return mesh.vertices * (1.+(scale-1.)*weight[:,None])
+    rear = 1-front
+    front_trial, rear_trial = displace(front,front_scale), displace(rear,rear_scale)
+    depth = _ray_depths(front_trial,meshes[front].faces,rays,far=True)
+    behind = near[rear] if rear_scale == 1 else _ray_depths(rear_trial,meshes[rear].faces,rays)
+    clear = np.isfinite(behind) & (depth + .5*gap <= behind)
+    if clear.mean() < .98:
+        return None
+    if factor < 1.:
+        meshes[front].vertices = front_trial
+        if rear_scale > 1.:
+            meshes[rear].vertices = rear_trial
+    return dict(front=items[front].id, rear=items[1-front].id, order_evidence=reason,
+                shared_rays=len(rays), separated_before=int((far[front]+.5*gap<=near[1-front]).sum()),
+                separated_after=int(clear.sum()), depth_factor=float(front_scale), rear_depth_factor=float(rear_scale))
 
 
 def align_visible_depth(camera, mesh, mask: np.ndarray) -> dict | None:
@@ -128,6 +222,47 @@ def _grounded_scale(vertices: np.ndarray, factor: float) -> np.ndarray:
     scaled = vertices*factor
     scaled[:, 1] += vertices[:, 1].min()-scaled[:, 1].min()
     return scaled
+
+
+def align_observed_tools(camera, meshes, outlines, blockers):
+    """Resolve a generated object's depth where it covers a separately observed utensil."""
+    if not outlines or not blockers:
+        return {}
+    import cv2
+    h,w = camera.frame.depth.shape
+    scale = min(1.,256/max(h,w))
+    width,height = max(1,round(scale*w)), max(1,round(scale*h))
+    k = camera.frame.intrinsics.copy()
+    k[:2,2] += .5
+    k[0] *= width/w
+    k[1] *= height/h
+    k[:2,2] -= .5
+    def render(identifier):
+        mesh=meshes["object "+identifier]
+        xyz=mesh.vertices@camera.rotation*[1.,-1.,-1.]
+        return triangle_depth(xyz,mesh.faces,k,(height,width))
+    backgrounds = {identifier:render(identifier) for identifier in blockers}
+    moves = {}
+    for tool, mask in outlines.items():
+        foreground = render(tool)
+        visible = cv2.resize(mask.astype(np.uint8),(width,height),interpolation=cv2.INTER_NEAREST).astype(bool)
+        core = visible & np.isfinite(foreground)
+        for identifier, background in backgrounds.items():
+            both = core & np.isfinite(background)
+            buried = both & (background < .998*foreground)
+            if buried.sum() < max(12,.12*core.sum()):
+                continue
+            # Distribute the minimum relative change between the two estimates.
+            # A uniform move along camera rays preserves each isolated silhouette.
+            ratio = np.quantile(background[both]/foreground[both],.07)
+            if ratio < .52 or ratio >= 1.:
+                continue
+            step = float(np.sqrt(max(.64,.996*ratio)))
+            moves[tool] = min(moves.get(tool,1.),step)
+            moves[identifier] = max(moves.get(identifier,1.),1./step)
+    for identifier, factor in moves.items():
+        meshes["object "+identifier].vertices *= factor
+    return moves
 
 
 def align_occlusion(camera, rear, front, overlap: np.ndarray, scale: float) -> dict:

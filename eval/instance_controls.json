@@ -1,0 +1,820 @@
+{
+  "profile": "gpu16",
+  "runtime_sha256_prefix": "70fb0611",
+  "instances": [
+    7860,
+    7867
+  ],
+  "capture": "Chromium uploaded the photos and prompts in each manifest, downloaded the selected-object PLY and corresponding GLB, then independently generated and downloaded the entire scene for each photo. Meshes were scored with the existing manifest gates. same_ply compares the browser PLY byte-for-byte with sampling the exported target mesh.",
+  "previous": "Published gpu16 results in each source manifest, before instance separation. round1 used VLM, signed SAM2 masks, and layered reconstruction. Current scores, unprefixed columns, and GLB digests use the subsequent frozen version with independent Mask R-CNN proposals.",
+  "suites": {
+    "spoon": {
+      "manifest": "spoon_checks.json",
+      "summary": {
+        "target": {
+          "previous": 5,
+          "current": 6,
+          "total": 7,
+          "improved": [
+            "cake / spoon"
+          ],
+          "regressed": [],
+          "round1": 6,
+          "changed_since_round1": []
+        },
+        "scene": {
+          "previous": 6,
+          "current": 7,
+          "total": 7,
+          "improved": [
+            "cake / spoon"
+          ],
+          "regressed": [],
+          "round1": 7,
+          "changed_since_round1": []
+        }
+      },
+      "cases": {
+        "coffee": {
+          "target": {
+            "pass": true,
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.9074,
+            "handle_recall": 0.9962,
+            "visible_bowl_relief_over_chord": 0.1487,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.9074,
+            "port": 7867,
+            "glb_sha256": "95da2970c7aae8708e37110bd97802e87e69e794e8d699f5f65652d63ec0bc66"
+          },
+          "scene": {
+            "pass": true,
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.9247,
+            "handle_recall": 0.9877,
+            "visible_bowl_relief_over_chord": 0.1577,
+            "round1_pass": true,
+            "round1_iou": 0.9247,
+            "port": 7867,
+            "glb_sha256": "fdc3371531d5ea8e693fef0758c71bfe6f0601bdb269116741c19eb53c2a61da"
+          }
+        },
+        "mat": {
+          "target": {
+            "pass": true,
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.8723,
+            "handle_recall": 0.9557,
+            "visible_bowl_relief_over_chord": 0.1493,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.8723,
+            "port": 7867,
+            "glb_sha256": "8e1e18552d221f013d6cd1ef3d95c35dfd5c4ea507871ef5b8d1673203db18c3"
+          },
+          "scene": {
+            "pass": true,
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.8393,
+            "handle_recall": 0.955,
+            "visible_bowl_relief_over_chord": 0.148,
+            "round1_pass": true,
+            "round1_iou": 0.8393,
+            "port": 7867,
+            "glb_sha256": "0d4f1bc0d3c3d45049264a0674f304f3c9b5b2670a93b67e00cdc4cc9008b465"
+          }
+        },
+        "carrots": {
+          "scene": {
+            "pass": true,
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.8791,
+            "handle_recall": 0.8937,
+            "visible_bowl_relief_over_chord": 0.1513,
+            "round1_pass": true,
+            "round1_iou": 0.8791,
+            "port": 7867,
+            "glb_sha256": "14f224f370f06465e1a4fe16b13cbd4763416cfcc6bcbfb1eae68e3276b37b46"
+          },
+          "target": {
+            "pass": true,
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.8661,
+            "handle_recall": 0.8617,
+            "visible_bowl_relief_over_chord": 0.1485,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.8661,
+            "port": 7867,
+            "glb_sha256": "aab4b49d69f9b8be73997ba41c4b40a2502a6ebd52f9eed946adebe808e9984a"
+          }
+        },
+        "salad": {
+          "target": {
+            "pass": false,
+            "geometry": "observed-utensil-shell",
+            "silhouette_iou": 0.1573,
+            "handle_recall": 0.0017,
+            "visible_bowl_relief_over_chord": null,
+            "same_ply": true,
+            "round1_pass": false,
+            "round1_iou": 0.186,
+            "port": 7867,
+            "glb_sha256": "af03db45e1bb232d3e13da309ab3533846f2472178eaf47f3c2d9687578ef2fc"
+          },
+          "scene": {
+            "pass": true,
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.9399,
+            "handle_recall": 0.9686,
+            "visible_bowl_relief_over_chord": 0.2022,
+            "round1_pass": true,
+            "round1_iou": 0.9399,
+            "port": 7867,
+            "glb_sha256": "95c4d176a9f3fea800b3b02a486f5e534acdcb889cbe6fa9e8c4078776f526a5"
+          }
+        },
+        "soup": {
+          "target": {
+            "pass": true,
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.6141,
+            "handle_recall": 0.9858,
+            "visible_bowl_relief_over_chord": 0.1465,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.6141,
+            "port": 7867,
+            "glb_sha256": "fa41ed4766dacabeb602aee96718beb6750cc11e3dcd4df5572686e1e01e3b7b"
+          },
+          "scene": {
+            "pass": true,
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.6008,
+            "handle_recall": 0.9856,
+            "visible_bowl_relief_over_chord": 0.148,
+            "round1_pass": true,
+            "round1_iou": 0.6008,
+            "port": 7867,
+            "glb_sha256": "988982016ea6a58b0c222965971a372ab52b76ee13220f5d88dedd3304a90006"
+          }
+        },
+        "cake": {
+          "target": {
+            "pass": true,
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.7706,
+            "handle_recall": 0.9491,
+            "visible_bowl_relief_over_chord": 0.2023,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.7706,
+            "port": 7867,
+            "glb_sha256": "346036fc26bfe1c8a1c1717067ac3e56c6b10e44e1b50c4342452842196ea8d8"
+          },
+          "scene": {
+            "pass": true,
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.7537,
+            "handle_recall": 0.9625,
+            "visible_bowl_relief_over_chord": 0.2,
+            "round1_pass": true,
+            "round1_iou": 0.7616,
+            "port": 7860,
+            "glb_sha256": "5374262853f8e1818184701baf0e1adfb55037693ecee68481a41c47a2f91e1f"
+          }
+        },
+        "crumble": {
+          "target": {
+            "pass": true,
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.9455,
+            "handle_recall": 0.9956,
+            "visible_bowl_relief_over_chord": 0.1573,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.9455,
+            "port": 7860,
+            "glb_sha256": "8b6feb4aa522befa494c06f53e13010a8dad21c8717cf33d9de7ed1dd1cecb34"
+          },
+          "scene": {
+            "pass": true,
+            "geometry": "spoon-profile",
+            "silhouette_iou": 0.9465,
+            "handle_recall": 0.9956,
+            "visible_bowl_relief_over_chord": 0.1604,
+            "round1_pass": true,
+            "round1_iou": 0.9465,
+            "port": 7860,
+            "glb_sha256": "2c7e8a3bdecd0edf05cf10299a258b68db9c8db027f5269a5efc001c7d4c742b"
+          }
+        }
+      }
+    },
+    "tableware": {
+      "manifest": "tableware_uploads.json",
+      "summary": {
+        "target": {
+          "previous": 11,
+          "current": 11,
+          "total": 12,
+          "improved": [],
+          "regressed": [],
+          "round1": 11,
+          "changed_since_round1": []
+        },
+        "scene": {
+          "previous": 10,
+          "current": 10,
+          "total": 12,
+          "improved": [],
+          "regressed": [],
+          "round1": 10,
+          "changed_since_round1": []
+        }
+      },
+      "cases": {
+        "2592": {
+          "target": {
+            "pass": true,
+            "geometry": "cup-profile",
+            "silhouette_iou": 0.839,
+            "bbox_iou": 0.965,
+            "shape_pass": true,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.839,
+            "port": 7867,
+            "glb_sha256": "c450f8f571b4ded389fb11f4a43c8da33c7ac13b8a3d9a6ba842feed0c472143"
+          },
+          "scene": {
+            "pass": true,
+            "geometry": "cup-profile",
+            "silhouette_iou": 0.833,
+            "bbox_iou": 0.961,
+            "shape_pass": true,
+            "round1_pass": true,
+            "round1_iou": 0.833,
+            "port": 7867,
+            "glb_sha256": "1d40aa45becaf7c3d8d0b29e1eff5fff2e570c62823c61784e6d164cec232a06"
+          }
+        },
+        "255824": {
+          "target": {
+            "pass": true,
+            "geometry": "cup-profile",
+            "silhouette_iou": 0.75,
+            "bbox_iou": 0.952,
+            "shape_pass": true,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.75,
+            "port": 7867,
+            "glb_sha256": "489da09f29bdde09f119c98e9e9327ebb4881572bd1ecb6076b7691c9f21bfa8"
+          },
+          "scene": {
+            "pass": true,
+            "geometry": "cup-profile",
+            "silhouette_iou": 0.775,
+            "bbox_iou": 0.977,
+            "shape_pass": true,
+            "round1_pass": true,
+            "round1_iou": 0.775,
+            "port": 7867,
+            "glb_sha256": "29aa6b5184e1b860d88e7f32187a360faf0b24511724d849f5789b661e0e7aed"
+          }
+        },
+        "305343": {
+          "target": {
+            "pass": true,
+            "geometry": "cup-profile",
+            "silhouette_iou": 0.905,
+            "bbox_iou": 0.93,
+            "shape_pass": true,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.905,
+            "port": 7867,
+            "glb_sha256": "062b22523461fe4407ae32dd74c99d52a6c13ca1365c6f499e649f90bf6b87eb"
+          },
+          "scene": {
+            "pass": true,
+            "geometry": "cup-profile",
+            "silhouette_iou": 0.909,
+            "bbox_iou": 0.919,
+            "shape_pass": true,
+            "round1_pass": true,
+            "round1_iou": 0.909,
+            "port": 7867,
+            "glb_sha256": "9ac98055d5acd5d96bffe1a653b1af12d9b4158fc50788aa352022b7e946b0a3"
+          }
+        },
+        "463527": {
+          "scene": {
+            "pass": true,
+            "geometry": "plate-profile",
+            "silhouette_iou": 0.648,
+            "bbox_iou": 0.725,
+            "shape_pass": true,
+            "round1_pass": true,
+            "round1_iou": 0.648,
+            "port": 7867,
+            "glb_sha256": "86c9e349e292a2f7d594bfe6dcd4aca5c07bff1f7187211083f85fe5970e27d6"
+          },
+          "target": {
+            "pass": true,
+            "geometry": "plate-profile",
+            "silhouette_iou": 0.954,
+            "bbox_iou": 0.811,
+            "shape_pass": true,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.954,
+            "port": 7867,
+            "glb_sha256": "1142edafdf24d4d053810f010d0ef99e5c44fd8185f5b4adcb24148fc58df92d"
+          }
+        },
+        "460494": {
+          "target": {
+            "pass": true,
+            "geometry": "plate-profile",
+            "silhouette_iou": 0.94,
+            "bbox_iou": 0.953,
+            "shape_pass": true,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.94,
+            "port": 7867,
+            "glb_sha256": "f9e5dc133babf4665e32501df5d6a1452dc45ca7996262c98e9a01abfb8efb37"
+          },
+          "scene": {
+            "pass": true,
+            "geometry": "plate-profile",
+            "silhouette_iou": 0.88,
+            "bbox_iou": 0.876,
+            "shape_pass": true,
+            "round1_pass": true,
+            "round1_iou": 0.88,
+            "port": 7867,
+            "glb_sha256": "1b7da339a0724050b45d317111365d83cc256ffd1b51709f6a9a1f1f7775046d"
+          }
+        },
+        "414638": {
+          "target": {
+            "pass": true,
+            "geometry": "plate-profile",
+            "silhouette_iou": 0.958,
+            "bbox_iou": 0.97,
+            "shape_pass": true,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.958,
+            "port": 7867,
+            "glb_sha256": "2fc2e13b8c1a924c0e3c1bc9adf0647e20769566cf1c6163b60a7135170fede8"
+          },
+          "scene": {
+            "pass": true,
+            "geometry": "plate-profile",
+            "silhouette_iou": 0.958,
+            "bbox_iou": 0.97,
+            "shape_pass": true,
+            "round1_pass": true,
+            "round1_iou": 0.958,
+            "port": 7867,
+            "glb_sha256": "2a66069bd47e6e992853d0d9ea926fd583fcdfb74a5bd753c3c75c4ba8ee9333"
+          }
+        },
+        "70048": {
+          "target": {
+            "pass": true,
+            "geometry": "cup-profile",
+            "silhouette_iou": 0.87,
+            "bbox_iou": 0.88,
+            "shape_pass": true,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.87,
+            "port": 7867,
+            "glb_sha256": "e40c43c3bb53eec8c03d91cc58f3475cdd6b9a45da96cddda120edc89627f4b4"
+          },
+          "scene": {
+            "pass": true,
+            "geometry": "cup-profile",
+            "silhouette_iou": 0.88,
+            "bbox_iou": 0.884,
+            "shape_pass": true,
+            "round1_pass": true,
+            "round1_iou": 0.88,
+            "port": 7867,
+            "glb_sha256": "5c8ef5ddf9d491c009e1032e64af549ad717652c88dc40e2a5ed6ba84b6ce9bf"
+          }
+        },
+        "562843": {
+          "target": {
+            "pass": true,
+            "geometry": "flat-tool",
+            "silhouette_iou": 0.796,
+            "bbox_iou": 0.863,
+            "shape_pass": true,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.796,
+            "port": 7867,
+            "glb_sha256": "c06b08cc109aed077e3ae8a7d53d65df82ebd41e5237b27b9a04df274fad2cda"
+          },
+          "scene": {
+            "pass": true,
+            "geometry": "flat-tool",
+            "silhouette_iou": 0.797,
+            "bbox_iou": 0.884,
+            "shape_pass": true,
+            "round1_pass": true,
+            "round1_iou": 0.797,
+            "port": 7867,
+            "glb_sha256": "4fd3b8aae2f100cc9283c8421506344b205cfb65958cbdfc65cf1a363d5f90f2"
+          }
+        },
+        "378605": {
+          "target": {
+            "pass": true,
+            "geometry": "cup-profile",
+            "silhouette_iou": 0.762,
+            "bbox_iou": 0.883,
+            "shape_pass": true,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.762,
+            "port": 7867,
+            "glb_sha256": "7e06b7d92d6064bfd9d71ce86148386eaee622a21965a921f2d2915d6f378b6b"
+          },
+          "scene": {
+            "pass": true,
+            "geometry": "cup-profile",
+            "silhouette_iou": 0.778,
+            "bbox_iou": 0.859,
+            "shape_pass": true,
+            "round1_pass": true,
+            "round1_iou": 0.778,
+            "port": 7867,
+            "glb_sha256": "69455287408d51dfceae7899ef1ecd85e5736b2485d3b4d1da8d2f7577a0345c"
+          }
+        },
+        "318114": {
+          "target": {
+            "pass": true,
+            "geometry": "cup-profile",
+            "silhouette_iou": 0.661,
+            "bbox_iou": 0.726,
+            "shape_pass": true,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.661,
+            "port": 7867,
+            "glb_sha256": "d8b1ee20e826077aa9db04aa8328e5d021c1d6188573957a400a7bd47dbb1b96"
+          },
+          "scene": {
+            "pass": false,
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.636,
+            "bbox_iou": 0.91,
+            "shape_pass": false,
+            "round1_pass": false,
+            "round1_iou": 0.636,
+            "port": 7867,
+            "glb_sha256": "246c9843350940fdf5f5dddcbc36fe126c8da9a27fd81ed73d8ba4841a693a12"
+          }
+        },
+        "183965": {
+          "target": {
+            "pass": false,
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.411,
+            "bbox_iou": 0.732,
+            "shape_pass": false,
+            "same_ply": true,
+            "round1_pass": false,
+            "round1_iou": 0.411,
+            "port": 7867,
+            "glb_sha256": "e0a9265b9b9d96d8c0350ea725763c9ee8b51fb7d1bed7d1c81075b1ef76504e"
+          },
+          "scene": {
+            "pass": false,
+            "error": "场景生成失败。本地视觉模型未能返回场景规划。请重试，或手动选择场景类型。",
+            "round1_pass": false,
+            "port": 7867
+          }
+        },
+        "372466": {
+          "target": {
+            "pass": true,
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.79,
+            "bbox_iou": 0.951,
+            "shape_pass": true,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.79,
+            "port": 7867,
+            "glb_sha256": "132bec513bf049ebfd764a5e82b9f02de6522894191e2948fa040e1f8b41e246"
+          },
+          "scene": {
+            "pass": true,
+            "geometry": "TripoSR",
+            "silhouette_iou": 0.775,
+            "bbox_iou": 0.934,
+            "shape_pass": true,
+            "round1_pass": true,
+            "round1_iou": 0.775,
+            "port": 7867,
+            "glb_sha256": "072144f23f40bb99fd4e49dd00aa4b4d56ec24ceda3787d6ee080b58d6804e2e"
+          }
+        }
+      }
+    },
+    "fruit": {
+      "manifest": "fruit_checks.json",
+      "summary": {
+        "target": {
+          "previous": 9,
+          "current": 9,
+          "total": 11,
+          "improved": [],
+          "regressed": [],
+          "round1": 9,
+          "changed_since_round1": []
+        },
+        "scene": {
+          "previous": 9,
+          "current": 9,
+          "total": 11,
+          "improved": [],
+          "regressed": [],
+          "round1": 9,
+          "changed_since_round1": []
+        }
+      },
+      "cases": {
+        "demo / apple": {
+          "target": {
+            "pass": true,
+            "method": "fruit-profile",
+            "silhouette_iou": 0.9261,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.9261,
+            "port": 7860,
+            "glb_sha256": "09128c5f7f35d59888ef96353b35a769bc0d7a8449be472ccee80e34a179eece"
+          },
+          "scene": {
+            "pass": true,
+            "method": "fruit-profile",
+            "silhouette_iou": 0.9265,
+            "round1_pass": true,
+            "round1_iou": 0.9265,
+            "port": 7860,
+            "glb_sha256": "d2d30dca377e8943f325ec8240196cb8d5bf428206fbd01633c9b44cf0d8dedd"
+          }
+        },
+        "demo / pear": {
+          "target": {
+            "pass": true,
+            "method": "fruit-profile",
+            "silhouette_iou": 0.928,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.928,
+            "port": 7860,
+            "glb_sha256": "3dbf537e96d88898d1faf71de4710974a3954f1ac385eb23d0b5936a44291a49"
+          },
+          "scene": {
+            "pass": true,
+            "method": "fruit-profile",
+            "silhouette_iou": 0.9277,
+            "round1_pass": true,
+            "round1_iou": 0.9277,
+            "port": 7860,
+            "glb_sha256": "d2d30dca377e8943f325ec8240196cb8d5bf428206fbd01633c9b44cf0d8dedd"
+          }
+        },
+        "orchard-apple / apple": {
+          "target": {
+            "pass": true,
+            "method": "fruit-profile",
+            "silhouette_iou": 0.9511,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.9511,
+            "port": 7860,
+            "glb_sha256": "2dde83729178eeed9d52cfeaf078b240a02b2177c2b33f7462d92d52a83cf9e1"
+          },
+          "scene": {
+            "pass": true,
+            "method": "fruit-profile",
+            "silhouette_iou": 0.9511,
+            "round1_pass": true,
+            "round1_iou": 0.9511,
+            "port": 7860,
+            "glb_sha256": "08b8edf76120df481a18e573aba4749fee42b64bd691d92c070043163f08cda5"
+          }
+        },
+        "tapered-pear / pear": {
+          "target": {
+            "pass": true,
+            "method": "fruit-profile",
+            "silhouette_iou": 0.9514,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.9514,
+            "port": 7860,
+            "glb_sha256": "ff261efea023cba71885cd20c8f4a584acd467f765887bcddd9e00b5b29422e2"
+          },
+          "scene": {
+            "pass": true,
+            "method": "fruit-profile",
+            "silhouette_iou": 0.9514,
+            "round1_pass": true,
+            "round1_iou": 0.9514,
+            "port": 7860,
+            "glb_sha256": "c0293720e7a0e9a9a933b3b663611021a4dc162cafb80c3bde77c566390e868e"
+          }
+        },
+        "round-pear / pear": {
+          "target": {
+            "pass": true,
+            "method": "fruit-profile",
+            "silhouette_iou": 0.9637,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.9637,
+            "port": 7860,
+            "glb_sha256": "107d9b28aa77c894adac7bde398d9d2d1799a6ae81bb5cb549c92d57da1c3727"
+          },
+          "scene": {
+            "pass": true,
+            "method": "fruit-profile",
+            "silhouette_iou": 0.9637,
+            "round1_pass": true,
+            "round1_iou": 0.9637,
+            "port": 7860,
+            "glb_sha256": "8a3403b96c4657906937ab2eb79b6472ba47aba27b49edc630fe83d01e2c6b7a"
+          }
+        },
+        "mixed-fruit / apple": {
+          "target": {
+            "pass": true,
+            "method": "fruit-profile",
+            "silhouette_iou": 0.8899,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.8899,
+            "port": 7860,
+            "glb_sha256": "b16f53305c3c2c5b81da15ee30772e692932017f894a822d83fbb82608ed78d6"
+          },
+          "scene": {
+            "pass": true,
+            "method": "fruit-profile",
+            "silhouette_iou": 0.8931,
+            "round1_pass": true,
+            "round1_iou": 0.8931,
+            "port": 7860,
+            "glb_sha256": "24cf392e54fbb3e7f3e35ddfeed0b5533a012e29dd9b6b687ca50cb3504bf7a3"
+          }
+        },
+        "bitten-control / apple": {
+          "target": {
+            "pass": true,
+            "method": "TripoSR",
+            "silhouette_iou": 0.8554,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.8554,
+            "port": 7860,
+            "glb_sha256": "4fa3e9c4896b7349bdef92283bf3d2ba64868445dfa2a15c9e2d59698e8a8204"
+          },
+          "scene": {
+            "pass": true,
+            "method": "TripoSR",
+            "silhouette_iou": 0.8259,
+            "round1_pass": true,
+            "round1_iou": 0.8259,
+            "port": 7860,
+            "glb_sha256": "abc26eefcb8abd3b48a2cbb2b4f61989c2d890b8143cf887c2f20a67d3b992c3"
+          }
+        },
+        "separate-apple / apple": {
+          "target": {
+            "pass": true,
+            "method": "fruit-profile",
+            "silhouette_iou": 0.9641,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.9641,
+            "port": 7860,
+            "glb_sha256": "cb303667508aa459a65eea5d4c56d06a1a3464e7eca7c748b9c516ab2a626e04"
+          },
+          "scene": {
+            "pass": true,
+            "method": "fruit-profile",
+            "silhouette_iou": 0.9641,
+            "round1_pass": true,
+            "round1_iou": 0.9641,
+            "port": 7860,
+            "glb_sha256": "c93e8e3b6330954333a14909704026a532a9d029b30f67a2802ae42f72833533"
+          }
+        },
+        "mottled-pear / pear": {
+          "target": {
+            "pass": true,
+            "method": "TripoSR",
+            "silhouette_iou": 0.7698,
+            "same_ply": true,
+            "round1_pass": true,
+            "round1_iou": 0.7698,
+            "port": 7860,
+            "glb_sha256": "f981112bc4fb4960a47e77daa7bc0c7e262219616211f769abdc28de7971504a"
+          },
+          "scene": {
+            "pass": true,
+            "method": "TripoSR",
+            "silhouette_iou": 0.7698,
+            "round1_pass": true,
+            "round1_iou": 0.7698,
+            "port": 7860,
+            "glb_sha256": "88bdcd88e2205d1a84e5533bc68a71ccc1f875bd21e6ed505c6d2bb828701d5a"
+          }
+        },
+        "hand-held-pear / pear": {
+          "target": {
+            "pass": false,
+            "method": "fruit-profile",
+            "silhouette_iou": 0.5103,
+            "same_ply": true,
+            "round1_pass": false,
+            "round1_iou": 0.5103,
+            "port": 7860,
+            "glb_sha256": "a9d27da2511d84044f7aeac10cc3a50c5cb30dd2ecebdeb957912b947c89e3d3"
+          },
+          "scene": {
+            "pass": false,
+            "method": "fruit-profile",
+            "silhouette_iou": 0.4947,
+            "round1_pass": false,
+            "round1_iou": 0.4947,
+            "port": 7860,
+            "glb_sha256": "58486eda3abb77daf85705a285a5a999fdfb444389aadfba833c75f93230721f"
+          }
+        },
+        "sliced-control / apple": {
+          "target": {
+            "pass": false,
+            "method": "TripoSR",
+            "silhouette_iou": 0.4473,
+            "same_ply": true,
+            "round1_pass": false,
+            "round1_iou": 0.4473,
+            "port": 7860,
+            "glb_sha256": "1b9d70bf6e45d81bf9b9aa61a4bf96cb57de1150bb6ba86d17a87e08c3b2c243"
+          },
+          "scene": {
+            "pass": false,
+            "method": "TripoSR",
+            "silhouette_iou": 0.1477,
+            "round1_pass": false,
+            "round1_iou": 0.1477,
+            "port": 7860,
+            "glb_sha256": "0a404ef9e7f7a38b77f53d7f9fffd1732eab3d6a2a5063a71a26ea4998ed4de6"
+          }
+        }
+      }
+    }
+  },
+  "intermediate_detector_build": {
+    "note": "Pre-release rerun before checking whether a competing fork already accounted for an apparent second spoon handle. Records shown are scored changes compared with the first or final build.",
+    "changed_scores": {
+      "spoon/salad/scene": {
+        "pass": false,
+        "silhouette_iou": 0.6977,
+        "handle_recall": 0.0,
+        "visible_bowl_relief_over_chord": 0.2113,
+        "glb_sha256": "f1d2d25b45465c84ee9bb95e404f884a3d2ba814c8e239367ee24725ecb71a82"
+      }
+    }
+  },
+  "retried_browser_requests": [
+    {
+      "suite": "tableware",
+      "case": "463527",
+      "workflow": "target",
+      "first_attempt": "Page.wait_for_function: Timeout 90000ms exceeded.",
+      "retry_pass": true
+    },
+    {
+      "suite": "spoon",
+      "case": "carrots",
+      "workflow": "target",
+      "first_attempt": "Page.wait_for_function: Timeout 90000ms exceeded.",
+      "retry_pass": true
+    }
+  ]
+}

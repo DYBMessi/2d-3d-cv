@@ -32,6 +32,9 @@ SAMPLES = (
     ("苹果与梨", "apple-and-pear.jpg", "找黄色梨左边的红苹果"),
     ("咖啡杯", "coffee-and-spoon.jpg", "请选择白盘子右上方的咖啡杯"),
     ("玻璃茶杯", "tea-cups.jpg", "选离镜头最近的玻璃茶杯"),
+    ("交叠银勺", "overlapping-spoons.jpg", "请选择蛋糕右侧叠放的勺子中，勺柄向左下方伸出的那一只。"),
+    ("木勺", "wooden-spoon.jpg", "请选择图片右下角、搭在粉色布上的浅木色勺子。"),
+    ("前后两杯", "overlapping-cups.jpg", "选中前面靠左、杯沿有深色酱汁的那只杯子。"),
 )
 POINT_VIEWS = [("场景", "scene"), ("自动取景", "focus"), ("过滤远点", "trim"), ("仅目标", "target"),
                ("仅目标 · 修正边缘", "repaired_target")]
