@@ -6,6 +6,7 @@
 | --- | --- |
 | Apollo-Spatial-VLM | 参考架构及官方基线验证，提交 `2724c76fd4e4ee54b794d4b5d5034fce0167d05c`。运行记录中的 Apollo 服务来自上游独立检出。 [上游仓库](https://github.com/mraad/Apollo-Spatial-VLM/tree/2724c76fd4e4ee54b794d4b5d5034fce0167d05c) |
 | Depth Anything 3 | 深度推理及原始 Sydney Opera House 示例图，历史截图包含该照片。DA3 源码使用 Apache 2.0。 [固定源码及许可](https://github.com/ByteDance-Seed/Depth-Anything-3/tree/41736238f5bced4debf3f2a12375d2466874866d) · [官方原图](https://github.com/ByteDance-Seed/Depth-Anything-3/blob/41736238f5bced4debf3f2a12375d2466874866d/assets/examples/SOH/000.png) · [Metric Large](https://huggingface.co/depth-anything/DA3METRIC-LARGE) · [Small](https://huggingface.co/depth-anything/DA3-SMALL) |
+| DA3 Large 1.1 | 多视角彩照重建，模型权重采用 Apache 2.0。 [固定版本](https://huggingface.co/depth-anything/DA3-LARGE-1.1/tree/0e109ae307c5982f319a67cf6f9f99ccdc0ec97c) |
 | Qwen | 视觉语言模型，Apache 2.0。 [Qwen3.6-27B](https://huggingface.co/Qwen/Qwen3.6-27B) · [Qwen3-VL-8B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct) |
 | SAM 2.1 | 目标掩码。SAM 2 代码及检查点采用 Apache 2.0。 [代码和许可](https://github.com/facebookresearch/sam2/tree/2b90b9f5ceec907a1c18123530e92e794ad901a4) · [Hiera Tiny](https://huggingface.co/facebook/sam2.1-hiera-tiny) |
 | TripoSR | 可选的图生 3D 资产模型，代码和权重采用 MIT。 [固定源码](https://github.com/VAST-AI-Research/TripoSR/tree/107cefdc244c39106fa830359024f6a2f1c78871) · [模型和许可](https://huggingface.co/stabilityai/TripoSR) |

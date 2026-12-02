@@ -118,10 +118,11 @@ def _load_da3(run, input_paths, poses):
     details = json.loads((run / "run.json").read_text(encoding="utf8"))
     if details["images"] != [path.name for path in input_paths] or not details["dense"]:
         raise ValueError("DA3 must run on the fixed input RGB list with --dense.")
-    if details["units"] != "m" or "tsdf" not in details:
-        raise ValueError("DA3 must export a calibrated metric point cloud and TSDF surface.")
+    if details["units"] != "m" or not ({"tsdf", "depth-grid", "tsdf-patches"} & details.keys()):
+        raise ValueError("DA3 must export a calibrated metric point cloud and a surface mesh.")
     with np.load(run / "geometry.npz", allow_pickle=False) as geometry:
-        if not np.allclose(geometry["extrinsics"][:, :3], poses[:, :3], atol=1e-5):
+        original_poses = geometry["input_extrinsics"] if "input_extrinsics" in geometry else geometry["extrinsics"]
+        if not np.allclose(original_poses[:, :3], poses[:, :3], atol=1e-5):
             raise ValueError("DA3 must use the frozen measured camera poses and metric scale.")
         transform = geometry["world_to_scene"]
         axes = transform[:3, :3]
@@ -198,7 +199,8 @@ def _capture_single(view, path, output, profile_name, resolution):
     print(json.dumps(details, indent=2))
 
 
-def _evaluate(points, mesh, world_to_scene, views, holdout, roi_dir, distance_range, single_world):
+def _evaluate(points, mesh, world_to_scene, views, holdout, roi_dir, distance_range, single_world,
+              *, match_sample_counts=None):
     from eval.mesh_projection import depth_scores, distance_checks, point_depth, triangle_depth
 
     scene_to_world = np.linalg.inv(world_to_scene)
@@ -206,6 +208,8 @@ def _evaluate(points, mesh, world_to_scene, views, holdout, roi_dir, distance_ra
     mesh_points = trimesh.sample.sample_surface(mesh, len(points), seed=521)[0]
     point_tree = cKDTree(points)
     mesh_tree = cKDTree(mesh_points)
+    matched_trees = {count: cKDTree(trimesh.sample.sample_surface(mesh, count, seed=521)[0])
+                     for count in set((match_sample_counts or {}).values()) if count != len(points)}
     single_tree = cKDTree(coordinates(single_world, world_to_scene)) if single_world is not None else None
     out = []
     for index in holdout:
@@ -257,6 +261,12 @@ def _evaluate(points, mesh, world_to_scene, views, holdout, roi_dir, distance_ra
             "median_nearest_delta_mm": nearest_delta,
             "passes_strict_d14": coverage_delta >= .10 and foreground_delta <= .05 and nearest_delta <= 5.,
         })
+        if match_sample_counts:
+            distances = {count: round(1000 * float(np.median(tree.query(reference_xyz)[0])), 4)
+                         for count, tree in matched_trees.items()}
+            distances[len(points)] = surface["median_nearest_mm"]
+            out[-1]["matched_sample_nearest_mm"] = {profile: distances[count]
+                                                    for profile, count in match_sample_counts.items()}
     return out
 
 

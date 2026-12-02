@@ -19,6 +19,12 @@ from pipeline.world import build_planned_world, selected_object_plan
 
 
 LOG = logging.getLogger(__name__)
+MULTIVIEW_MESH_LABELS = {
+    "multiview-tsdf": ("多视角 TSDF", "连续表面由多视角可见深度融合。"),
+    "multiview-depth-grid": ("多视角深度网格", "三角面沿深度边界生成，并用重叠视角核对。"),
+    "multiview-tsdf-patches": ("多视角补片网格", "用重叠照片共同支持的三角形补充局部表面。"),
+    "multiview-rgbd": ("多视角 RGB-D", "表面来自已配准的实测深度与相机位姿。"),
+}
 
 
 @dataclass(frozen=True)
@@ -161,9 +167,11 @@ def world_controls(pipeline: Pipeline, workspace: Path, photo: gr.Image, selecti
         try:
             path = Path(filename)
             metadata = _mesh_metadata(path)
-            if metadata.get("engine") == "multiview-tsdf":
-                layers = f"多视角 TSDF · {metadata.get('mesh_faces', 0):,} 个三角面"
-                return str(path), str(path), f"已打开 · {layers}", "连续表面由多视角可见深度融合。", None
+            multiview = MULTIVIEW_MESH_LABELS.get(str(metadata.get("engine", "")))
+            if multiview:
+                label, description = multiview
+                layers = f"{label} · {metadata.get('mesh_faces', 0):,} 个三角面"
+                return str(path), str(path), f"已打开 · {layers}", description, None
             description = metadata.get("scene_plan", {}).get("description", "")
             return str(path), str(path), f"已打开 · {metadata.get('mesh_faces', 0):,} 个三角面", description, None
         except (ValueError, OSError, KeyError, TypeError, AttributeError) as error:
@@ -175,7 +183,7 @@ def world_controls(pipeline: Pipeline, workspace: Path, photo: gr.Image, selecti
         try:
             source = Path(filename)
             metadata = _mesh_metadata(source)
-            multiview = metadata.get("engine") == "multiview-tsdf"
+            multiview = str(metadata.get("engine", "")) in MULTIVIEW_MESH_LABELS
             object_only = scope == "objects"
             if multiview and object_only:
                 return None, None, "多视角网格按整场景融合。请选择「物体与环境」采样。"

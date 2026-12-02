@@ -421,7 +421,7 @@ def main() -> None:
         LOG.exception("Voice warmup failed. Text input is available, and voice can retry on demand.")
     with TemporaryDirectory(prefix="visual-demo-") as workspace:
         demo = build_app(pipeline, Path(workspace), voice, asset_model)
-        demo.launch(server_name=args.host, server_port=args.port, share=False, max_file_size="20mb",
+        demo.launch(server_name=args.host, server_port=args.port, share=False, max_file_size="64mb",
                     css_paths=FRONTEND / "studio.css", footer_links=[],
                     theme=gr.themes.Soft(primary_hue="teal", neutral_hue="slate",
                                          font=["Inter", "Noto Sans CJK SC", "system-ui", "sans-serif"]).set(

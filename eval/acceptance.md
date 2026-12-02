@@ -213,3 +213,43 @@ mapfile -t photos < "$calibration/rgb-files.txt"
 .venv/bin/python -m eval.check_tsdf_real plant "$sequence" --output "$calibration" \
   --da3-run "$result" --single-da3 "$calibration/single-da3.npz"
 ```
+
+### 重建质量整改复验
+
+初版 RGB TSDF 的 0/6 为未通过。沿用原三组输入、相机、三个留出图、有效深度区域和门槛。每个场景与档位组合都用同一套算法参数，按三帧等权计算。候选验收依然要求对原 DA3 加密点云的深度吻合率增加至少 10 pp，错误前景至多增加 5 pp，三维近邻误差至多增加 5 mm。
+
+采用 DA3 Large 1.1 加跨视角深度网格后，原回归集通过 **6/6**。全部输入仍是原 21–24 张彩照及米制标定。每个网格顶点需要其他视角的深度支持。轻量档统一用 630，主档用 756。
+
+| 原场景 | 轻量点云 → 轻量网格 | 主档点云 → 主档网格 | 三维近邻误差变化 轻量／主档 |
+| --- | ---: | ---: | ---: |
+| 盆栽 | 29.48% → 51.96% | 35.00% → 53.28% | +0.83／−0.05 mm |
+| 柜体 | 8.27% → 33.70% | 14.85% → 33.37% | −1.29／−0.53 mm |
+| 泰迪熊 | 17.00% → 40.47% | 25.85% → 37.76% | +4.34／−0.38 mm |
+
+六组错误前景均下降，降幅为 9.80–40.11 pp。96 GB 卡以 14 GiB PyTorch 限额隔离运行，三个轻量组合整卡最高 12,724 MiB。原留出视角参与分辨率选择，结果按回归计。锁定 630／756 后，同三场景按原时间段的三等分各取最大采样间隔的中点，新增 9 张参考图，6 个组合仅通过 1 个。四个组合近邻误差增量超 5 mm，一个组合覆盖增量低于 10 pp。新增参考图未参与推理或分辨率选择。 [逐帧与显存数据](surface_repair_checks.json)
+
+其他纯彩照对照包含三种方法。深度网格在相邻像素间生成三角形，并用另一相机的回投影检查边界。立体校准从输入彩照匹配特征并有限调整输入位姿，再用多视角匹配修正估深。补片网格在 TSDF 的局部空隙补入有重叠视角支持的三角形。每种方法的六组结果独立列出。 [纯彩照结果与失败对照](surface_repair_checks.json) · [纯彩照复核命令](check_surface_repair.py)
+
+复现优化方案时，按上一节生成同一批相机与彩照名单。保留基线输出，更换候选输出路径，把 `--tsdf` 改为 `--depth-backbone large --surface-method depth-grid`，轻量档去掉原 `--resolution 336` 并改用 `--memory-gib 14`。对照实验也可用 `--surface-method depth-grid`（原模型）或 `--stereo-refine --surface-method tsdf-patches`。对 Plant 和 Teddy 的 Freiburg1 相机，后者额外传入 `--distortion 0.2624 -0.9531 -0.0054 0.0026 1.1633`。Cabinet 的 Freiburg3 已校正。用 `eval.check_surface_repair` 的 `--baseline` 和 `--candidate` 指定两个输出目录。更换模型或分辨率时加 `--compare-backbones`，评分沿用原留出图。 [相机资料](https://cvg.cit.tum.de/_media/teaching/ss2023/mvg2023/material/chapter04_camera_calibration.pdf#page=13)
+
+#### 实测深度路径
+
+| 场景 | 原加密点云 轻量／主档 | RGB-D 网格 | 错误前景 | 三维近邻误差 |
+| --- | ---: | ---: | ---: | ---: |
+| 盆栽 | 29.48%／35.00% | 70.35% | 20.49% | 7.54 mm |
+| 柜体 | 8.27%／14.85% | 48.20% | 21.09% | 13.65 mm |
+| 泰迪熊 | 17.00%／25.85% | 46.97% | 25.19% | 16.70 mm |
+
+表中的覆盖率为 ±2 像素、3 cm 深度吻合率。RGB-D 路径只用输入帧一次采集的注册彩照、实测深度、米制位姿，CPU 完成。对比原彩照点云，**6/6** 通过三项门槛，每场景耗时约 21.2–24.9 秒。和同输入的 RGB-D 加密点云比较，**1/3** 通过，柜体和泰迪熊的三维近邻误差分别增加 7.67 和 6.21 mm。本轮沿用原冻结集做回归，未从这批结果推断对新场景的通过率。 [逐帧结果](rgbd_quality_checks.json) · [泰迪熊回投影对照](rgbd-repair.jpg)
+
+```bash
+sequence=/path/to/rgbd_dataset_freiburg1_plant
+calibration=.runs/rgbd-repair/plant-calibration
+result=.runs/rgbd-repair/plant
+.venv/bin/python -m eval.check_rgbd_quality plant "$sequence" --output "$calibration" --prepare-only
+mapfile -t photos < "$calibration/rgb-files.txt"
+mapfile -t depths < "$calibration/depth-files.txt"
+.venv/bin/python -m scripts.fuse_rgbd --rgb "${photos[@]}" --depth "${depths[@]}" \
+  --cameras "$calibration/cameras.npz" --depth-units-per-meter 5000 --depth-range .5 5 --output "$result"
+.venv/bin/python -m eval.check_rgbd_quality plant "$sequence" --rgbd-run "$result" --output .runs/rgbd-repair/scores
+```

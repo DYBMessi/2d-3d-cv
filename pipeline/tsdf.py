@@ -32,6 +32,8 @@ class Surface:
     voxel_size: float
     dimensions: tuple[int, int, int]
     active_voxels: int
+    minimum_views: int = 2
+    free_space_carving: bool = False
 
 
 def _grid(points: np.ndarray, voxel: float):
@@ -75,7 +77,7 @@ def _valid_depth(frame, confidence, truncation):
     return valid & smooth
 
 
-def _accumulate(points, observations, sums, weights):
+def _accumulate(points, observations, sums, weights, free_space_carving=False):
     for frame, valid, transform, truncation in observations:
         xyz = points @ transform[:, :3].T + transform[:, 3]
         z = xyz[:, 2]
@@ -87,9 +89,10 @@ def _accumulate(points, observations, sums, weights):
         seen = np.flatnonzero(frame_visible)
         x, y = np.rint(uv[seen]).astype(int).T
         distance = frame.depth[y, x] - z[seen]
-        # Ignore voxels behind the observation and cap the positive band so distant
-        # rays do not dominate local surface evidence from a different camera.
-        accepted = valid[y, x] & (distance >= -truncation) & (distance <= 2 * truncation)
+        # Registered sensor rays also observe the empty space in front of a hit.
+        # Use a bounded positive band when the depth comes from an RGB prediction.
+        positive_limit = np.inf if free_space_carving else 2 * truncation
+        accepted = valid[y, x] & (distance >= -truncation) & (distance <= positive_limit)
         seen = seen[accepted]
         weights[seen] += 1
         sums[seen] += np.minimum(distance[accepted] / truncation, 1)
@@ -108,7 +111,7 @@ def _crossing_cells(distance, known):
     return valid, valid & (minimum <= 0) & (maximum > 0)
 
 
-def _extract_tile(offset, size, blocks, observations, origin, voxel):
+def _extract_tile(offset, size, blocks, observations, origin, voxel, minimum_views, free_space_carving):
     from skimage.measure import marching_cubes
 
     tile = blocks[tuple(slice(a // BLOCK_EDGE, (a + b - 1) // BLOCK_EDGE + 1)
@@ -127,8 +130,8 @@ def _extract_tile(offset, size, blocks, observations, origin, voxel):
         xyz = (indices + offset).astype(np.float32) * np.float32(voxel) + origin
         sums = np.zeros(len(selected), dtype=np.float32)
         weights = np.zeros(len(selected), dtype=np.uint16)
-        _accumulate(xyz, observations, sums, weights)
-        valid = weights >= 2
+        _accumulate(xyz, observations, sums, weights, free_space_carving)
+        valid = weights >= minimum_views
         known.flat[selected[valid]] = True
         distance.flat[selected[valid]] = sums[valid] / weights[valid]
     cells, crossing = _crossing_cells(distance, known)
@@ -146,7 +149,7 @@ def _extract_tile(offset, size, blocks, observations, origin, voxel):
 
 
 def fuse_surface(frames: list[DepthMap], extrinsics: np.ndarray, fusion: Fusion,
-                 confidence: np.ndarray | None = None) -> Surface:
+                 confidence: np.ndarray | None = None, *, measured_depth: bool = False) -> Surface:
     poses = camera_matrices(extrinsics, len(frames))
     points = np.concatenate([layer.xyz for layer in fusion.scene.layers])
     colors = np.concatenate([layer.rgb for layer in fusion.scene.layers])
@@ -172,9 +175,11 @@ def fuse_surface(frames: list[DepthMap], extrinsics: np.ndarray, fusion: Fusion,
 
     vertex_parts, face_parts = [], []
     start = 0
+    minimum_views = 1 if measured_depth else 2
     for offset in product(*(range(0, size - 1, TILE_EDGE) for size in dims)):
         size = tuple(min(TILE_EDGE + 1, n - a) for n, a in zip(dims, offset, strict=True))
-        tile = _extract_tile(offset, size, blocks, observations, origin.astype(np.float32), voxel)
+        tile = _extract_tile(offset, size, blocks, observations, origin.astype(np.float32), voxel,
+                             minimum_views, measured_depth)
         if tile is not None:
             vertices, faces = tile
             vertex_parts.append(vertices)
@@ -195,14 +200,15 @@ def fuse_surface(frames: list[DepthMap], extrinsics: np.ndarray, fusion: Fusion,
     vertices = (vertices[unique[used]] * voxel + origin).astype(np.float32)
     _, nearest = cKDTree(points).query(vertices)
     return Surface(vertices, compact.reshape(-1, 3).astype(np.int32), colors[nearest], voxel, dims,
-                   int(np.count_nonzero(blocks) * BLOCK_EDGE**3))
+                   int(np.count_nonzero(blocks) * BLOCK_EDGE**3), minimum_views, measured_depth)
 
 
-def export_surface(surface: Surface, fusion: Fusion, frame: DepthMap, directory: Path) -> dict:
+def export_scene_surface(vertices, faces, colors, fusion: Fusion, frame: DepthMap,
+                         directory: Path, *, method: str = "tsdf") -> dict:
     import trimesh
 
-    mesh = trimesh.Trimesh(vertices=surface.vertices, faces=surface.faces, process=False)
-    scene = trimesh.Scene(paint(mesh, surface.colors, vertices=True))
+    mesh = trimesh.Trimesh(vertices=vertices, faces=faces, process=False)
+    scene = trimesh.Scene(paint(mesh, colors, vertices=True))
     h, w = frame.depth.shape
     focal_x, focal_y = frame.intrinsics[0, 0], frame.intrinsics[1, 1]
     camera = {
@@ -212,25 +218,35 @@ def export_surface(surface: Surface, fusion: Fusion, frame: DepthMap, directory:
         "intrinsics_uv": [float(focal_x / w), float(focal_y / h),
                           float((frame.intrinsics[0, 2] + .5) / w), float((frame.intrinsics[1, 2] + .5) / h)],
     }
+    description = ("由已配准的传感器深度和实测相机位姿融合的连续表面。" if method == "rgbd" else
+                   "多张重叠照片的连续表面，三角面按多视角深度生成。")
     scene.metadata["world"] = {
-        "version": 2, "engine": "multiview-tsdf", "scene_type": "multiview",
+        "version": 2, "engine": f"multiview-{method}", "scene_type": "multiview",
         "camera": camera, "objects": [], "bounds": mesh.bounds.tolist(), "scale": fusion.scene.units,
-        "scale_reference": max(.1, float(np.median(np.abs(surface.vertices[:, 2])))),
+        "scale_reference": max(.1, float(np.median(np.abs(vertices[:, 2])))),
         "mesh_faces": len(mesh.faces),
-        "scene_plan": {"description": "多张重叠照片的连续表面，三角面按多视角深度生成。"},
+        "scene_plan": {"description": description},
     }
     directory.mkdir(parents=True, exist_ok=True)
     point_count = min(MAX_POINTS, sum(len(layer.xyz) for layer in fusion.scene.layers))
-    xyz, faces, bary = trimesh.sample.sample_surface(mesh, point_count, return_barycentric=True, seed=117)
-    colors = np.rint(np.einsum("ij,ijk->ik", bary, surface.colors[surface.faces[faces]])).astype(np.uint8)
+    xyz, selected, bary = trimesh.sample.sample_surface(mesh, point_count, return_barycentric=True, seed=117)
+    point_colors = np.rint(np.einsum("ij,ijk->ik", bary, colors[faces[selected]])).astype(np.uint8)
     with TemporaryDirectory(dir=directory) as temporary:
         staging = Path(temporary)
         (staging / "surface.glb").write_bytes(scene.export(file_type="glb"))
-        write_ply(staging / "surface.ply", xyz, colors)
+        write_ply(staging / "surface.ply", xyz, point_colors)
         for filename in ("surface.glb", "surface.ply"):
             (staging / filename).replace(directory / filename)
     return {
-        "voxel_size": surface.voxel_size, "dimensions": surface.dimensions, "active_voxels": surface.active_voxels,
-        "vertices": len(surface.vertices), "faces": len(surface.faces), "sample_points": point_count,
-        "surface_glb": "surface.glb", "surface_ply": "surface.ply", "minimum_views": 2,
+        "vertices": len(vertices), "faces": len(faces), "sample_points": point_count,
+        "surface_glb": "surface.glb", "surface_ply": "surface.ply",
     }
+
+
+def export_surface(surface: Surface, fusion: Fusion, frame: DepthMap, directory: Path,
+                   *, method: str = "tsdf") -> dict:
+    return {"voxel_size": surface.voxel_size, "dimensions": surface.dimensions,
+            "active_voxels": surface.active_voxels,
+            **export_scene_surface(surface.vertices, surface.faces, surface.colors, fusion, frame, directory,
+                                   method=method), "minimum_views": surface.minimum_views,
+            **({"free_space_carving": True} if surface.free_space_carving else {})}

@@ -97,7 +97,13 @@ export HF_HOME="$PWD/.cache/huggingface"
 
 轻量档可用 `--profile gpu16 --resolution 336 --memory-gib 12 --dense`。加密模式将每视角采样上限提到 16 万，并将融合体素边长减半，最终输出上限仍为 100 万点。TUM 盆栽留出背面的逐像素深度吻合率由 0.70% 提升到 3.83%，同等 ±2 像素范围下由 13.90% 提升到 38.09%。默认使用相对尺度。已有标定时，可用 `--cameras` 导入与图像顺序对应的 NPZ，键为 `intrinsics` 和世界到相机的 `extrinsics`。独立测得米制比例后，可用 `--meters-per-unit` 指定换算系数。 [加密融合记录](eval/acceptance.md#加密融合与可见深度校准)
 
-命令加 `--tsdf` 可复现连续表面实验，同目录额外输出 `surface.glb` 和表面采样 `surface.ply`。在「单图生成 3D 场景」展开「场景类型与文件导入」，即可打开此 GLB、侧移、旋转并重新下载。要从该网格采样 PLY，在「场景表面点云」选择「物体与环境」。三组实拍各留 3 帧，两档 TSDF 都未达到严格质量门槛。精度对照使用加密点云，连续网格用于检查表面及孔洞。 [三组实拍与复现](eval/acceptance.md#连续表面与实拍留出验收) · [评测原始值](eval/tsdf_real_checks.json)
+已知米制内参和位姿时，使用 `--depth-backbone large --meters-per-unit 1 --dense --surface-method depth-grid` 生成带跨视角支持的网格。主档分辨率为 756，16 GB 预算可用 `--profile gpu16 --memory-gib 14`（分辨率 630）。首次加载会下载约 1.64 GB 的 DA3 Large 1.1 权重。原六组彩照回归全部过线；同三场景新增的参考视角通过 1/6，跨视角精度仍有波动。 [复现命令与验收](eval/acceptance.md#重建质量整改复验)
+
+`--tsdf` 可复现初版连续表面实验。显存更小的条件下，可使用原模型配 `--stereo-refine --surface-method tsdf-patches`，重叠彩照可为局部表面提供额外几何约束。 [低占用方案对照结果](eval/surface_repair_checks.json)
+
+有传感器提供的已配准深度时，可用 `python -m scripts.fuse_rgbd --help` 查看传入方式。该路径用实测深度定位表面，再用其他视角剔除与自由空间矛盾的部分。在同一批留出图上，全部 6 组超过原 DA3 加密点云基线门槛。与同输入 RGB-D 点云比较，通过 1/3。 [实测深度命令与判分](eval/acceptance.md#实测深度路径) · [逐帧结果](eval/rgbd_quality_checks.json)
+
+网格产物是 `surface.glb` 和表面采样 `surface.ply`。在「单图生成 3D 场景」展开「场景类型与文件导入」，打开不超过 64 MB 的 GLB，可侧移、旋转、重新下载。在「场景表面点云」选「物体与环境」可另存 PLY。
 
 ## 评测、代码与许可
 
