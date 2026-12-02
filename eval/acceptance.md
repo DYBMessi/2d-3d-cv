@@ -177,3 +177,39 @@ mapfile -t photos < .runs/tum-plant/rgb-files.txt
 高分辨率 504、756 的加密输出均触及 100 万点上限，在该留出图上的逐像素吻合率为 3.19% 和 3.32%。复现加密对照时，在前面的 `scripts.fuse_scene` 命令加 `--dense`，改用新输出目录，再用同一脚本评分。无相机标定输入的诊断保留了全部视角，评估阶段用输入相机拟合尺度和位姿后，±2 像素吻合率为 32.76%。[原始记录](current_scene_checks.json)
 
 网格摆位在固定掩码内部，用相机射线比较第一个网格交点和该像素的 DA3 深度。对独立物体从原相机中心等比缩放，四个样本原投影框最大变化小于 0.000001。红苹果、梨、咖啡杯和沙发的中位绝对对数误差分别从 0.1256、0.1890、0.1615、0.4632 降至 0.0095、0.0121、0.0339、0.2401。所有误差采用 DA3 可见深度作为同图参考。 [结果与采样数](current_scene_checks.json) · [几何测试](check_geometry.py)
+
+### 连续表面与实拍留出验收
+
+TUM Freiburg1 Plant、Freiburg3 Large Cabinet、Freiburg1 Teddy 分别输入 21、22、24 张照片，同一场景固定留出 3 张。输入是彩照、内参及实测相机位姿。留出 RGB-D 供评分，未加入推理。单图对照只用一张训练照片，使用它同帧的已注册深度定一个全局比例。两档分别用 DA3 Small 336 和 DA3 Base 756。三帧等权，深度吻合定义为预测与参考误差 ≤3 cm。
+
+| 数据 | 档位 | 单图 → 加密点云 → TSDF，±2 px | TSDF 错误前景变化 | TSDF 三维近邻变化 | D14 |
+| --- | --- | ---: | ---: | ---: | --- |
+| 盆栽 | 轻量 | 5.57% → 29.48% → 38.22% | −26.67 pp | +6.84 mm | 未通过 |
+| 盆栽 | 主档 | 9.08% → 35.00% → 43.81% | −22.23 pp | +4.93 mm | 未通过 |
+| 柜体 | 轻量 | 7.83% → 8.27% → 13.63% | −15.95 pp | +20.06 mm | 未通过 |
+| 柜体 | 主档 | 28.85% → 14.85% → 27.85% | −37.08 pp | +11.41 mm | 未通过 |
+| 泰迪熊 | 轻量 | 0.63% → 17.00% → 20.97% | −43.14 pp | +24.92 mm | 未通过 |
+| 泰迪熊 | 主档 | 3.11% → 25.85% → 18.57% | −24.27 pp | +30.10 mm | 未通过 |
+
+- **D14 连续表面**　固定门槛是吻合率 ≥+10 pp、错误前景 ≤+5 pp、三维近邻误差 ≤+5 mm。场景档位组合通过 0/6，逐帧通过 1/18。柜体轻量网格覆盖参考区约 94%–100% 的像素位置，同像素的深度中位偏差在 −37 至 −73 mm。用训练视角检测空闲空间的附加筛选，盆栽和柜体各帧的吻合率变化均小于 1 pp。用彩照做特征匹配与三角化的尺度消融，柜体网格吻合率轻量 13.52%→11.91%，主档 27.14%→7.40%。这一消融的前后两路均省略缓存没有保存的 DA3 置信度，单列计分。Redwood 传感器深度对照由 86.63% 升至 94.43%，仍低于 +10 pp。
+- **D12／D13 单图形状**　从单张正面图生成 TripoSR 网格，然后用同帧深度尝试射线拟合，再与真实侧背轮廓比较。盆栽侧／背 IoU 47.84%／43.98% → 40.53%／43.32%。补充柜体的正侧有画面裁切，侧／背 IoU 46.57%／76.78% → 16.45%／77.51%。两组继续使用原网格拟合。SAM 3D Objects 官方权重返回 HTTP 401。 [单图评分](check_single_shape.py) · [模型访问说明](https://github.com/facebookresearch/sam-3d-objects/blob/main/doc/setup.md)
+- **S4 多图与测距**　用加密点云和独立推理的单图比较，±2 像素口径两档均有 2/3 场景提升 ≥10 pp。逐像素口径轻量 1/3、主档 0/3。每组固定 9 个实测跨点距离，漏测计入门槛。只有轻量柜体 TSDF 同时测齐 9 项、距离中位相对误差 ≤10%（3.90%），综合 S4 未通过。
+- **S5 网页与资源**　用 562,476 面的实拍 GLB 验证首次显示、左移、侧后视角、恢复、拖拽与下载，重新导出的 GLB 字节相同，表面 PLY 下载包含 90,000 点。21–24 张图以 12 GiB PyTorch 限额在 96 GB 卡上运行。隔离复测整卡峰值为 1,728、1,738、1,782 MiB，完整命令耗时为 20.657、16.613、21.084 秒。三个复测的 PLY 与 GLB 均与评分版本逐字节一致。16 GB 实体卡待复测。保留加密点云为主要精度产物，`--tsdf` 用于复现对照。
+
+[盆栽留出图](tsdf-holdout.jpg) · [逐帧原始记录、数据校验和及耗时](tsdf_real_checks.json) · [预先设定判分](world_protocol.md) · [稀疏三角化消融](check_stereo_scale.py)
+
+解压原始 TUM 序列后可按下列例子复现。Teddy、Cabinet 分别改数据目录和场景名，主档把两处 `gpu16` 改为 `lab96` 并去掉分辨率与显存参数。
+
+```bash
+export HF_HOME="$PWD/.cache/huggingface"
+sequence=/path/to/rgbd_dataset_freiburg1_plant
+calibration=.runs/tsdf-check/plant-calibration
+result=.runs/tsdf-check/plant-gpu16
+.venv/bin/python -m eval.check_tsdf_real plant "$sequence" --output "$calibration" --prepare-only
+mapfile -t photos < "$calibration/rgb-files.txt"
+.venv/bin/python -m scripts.fuse_scene --profile gpu16 --resolution 336 --memory-gib 12 \
+  --dense --tsdf --meters-per-unit 1 --cameras "$calibration/cameras.npz" --output "$result" "${photos[@]}"
+.venv/bin/python -m eval.check_tsdf_real plant "$sequence" --output "$calibration" --capture-single --profile gpu16
+.venv/bin/python -m eval.check_tsdf_real plant "$sequence" --output "$calibration" \
+  --da3-run "$result" --single-da3 "$calibration/single-da3.npz"
+```

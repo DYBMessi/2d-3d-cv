@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
+from eval.mesh_projection import point_depth, triangle_depth
 
 from pipeline.asset_model import AssetGenerationError
 from pipeline.config import load_profile
@@ -27,6 +28,18 @@ from pipeline.tree_asset import fit_tree_asset
 
 
 class GeometryChecks(unittest.TestCase):
+    def test_mesh_projection_uses_perspective_depth_and_nearest_surface(self):
+        vertices = np.array([[0., 0., 2.], [4., 0., 2.], [0., 8., 4.],
+                             [0., 0., 8.], [16., 0., 8.], [0., 16., 8.]])
+        K = np.eye(3)
+        points = point_depth(vertices, K, (4, 4))
+        mesh = triangle_depth(vertices, np.array([[0, 1, 2], [3, 4, 5]]), K, (4, 4))
+        self.assertAlmostEqual(points[0, 0], 2.)
+        self.assertTrue(np.isinf(points[1, 1]))
+        self.assertAlmostEqual(mesh[0, 0], 2.)
+        self.assertAlmostEqual(mesh[1, 1], 8. / 3.)
+        self.assertTrue(np.isinf(mesh[3, 3]))
+
     def test_visible_depth_alignment_preserves_image_projection(self):
         import trimesh
 

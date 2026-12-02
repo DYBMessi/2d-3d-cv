@@ -26,6 +26,7 @@ def main() -> None:
     parser.add_argument("--profile", choices=("lab96", "gpu16"), default="lab96")
     parser.add_argument("--resolution", type=int)
     parser.add_argument("--dense", action="store_true", help="Keep more source samples with half-size fusion voxels.")
+    parser.add_argument("--tsdf", action="store_true", help="Also export a continuous surface from overlapping depths.")
     parser.add_argument("--memory-gib", type=float)
     parser.add_argument("--meters-per-unit", type=float, help="Use only with an independently determined scale.")
     parser.add_argument("--cameras", type=Path, help="NPZ containing intrinsics and world-to-camera extrinsics.")
@@ -78,6 +79,18 @@ def main() -> None:
         args.output / "geometry.npz", depth=output.depth, intrinsics=output.intrinsics,
         extrinsics=output.extrinsics, world_to_scene=fusion.world_to_scene, point_support=fusion.support,
     )
+    surface_details = None
+    if args.tsdf:
+        from pipeline.tsdf import export_surface, fuse_surface
+
+        surface_started = perf_counter()
+        try:
+            surface = fuse_surface(frames, output.extrinsics, fusion, output.conf)
+            reference = next(row["index"] for row in fusion.views if not row["reason"])
+            surface_details = export_surface(surface, fusion, frames[reference], args.output)
+            surface_details["elapsed_s"] = round(perf_counter() - surface_started, 3)
+        except (ValueError, OSError) as error:
+            surface_details = {"error": str(error), "elapsed_s": round(perf_counter() - surface_started, 3)}
     details = {
         "model": profile.depth_model, "revision": profile.depth_revision, "resolution": resolution,
         "elapsed_s": round(perf_counter() - started, 3),
@@ -88,8 +101,12 @@ def main() -> None:
         "points": len(fusion.support), "units": fusion.scene.units,
         "multi_supported_points": int(np.count_nonzero(fusion.support >= 2)),
     }
+    if surface_details is not None:
+        details["tsdf"] = surface_details
     (args.output/"run.json").write_text(json.dumps(details, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps(details, ensure_ascii=False))
+    if surface_details is not None and "error" in surface_details:
+        parser.exit(1, f"TSDF 表面导出失败。已保留融合点云。{surface_details['error']}\n")
 
 
 if __name__ == "__main__":

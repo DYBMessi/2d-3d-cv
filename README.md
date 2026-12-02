@@ -95,7 +95,9 @@ export HF_HOME="$PWD/.cache/huggingface"
   /path/to/scene/view01.jpg /path/to/scene/view02.jpg
 ```
 
-轻量档在已有重叠照片上可用 `--profile gpu16 --resolution 336 --memory-gib 12 --dense`。加密模式将每视角采样上限提到 16 万，并将融合体素边长减半，最终输出上限仍为 100 万点。TUM 盆栽留出背面的逐像素深度吻合率由 0.70% 提升到 3.83%，同等 ±2 像素范围下由 13.90% 提升到 38.09%。 [实验条件与复现](eval/acceptance.md#加密融合与可见深度校准)默认输出使用相对尺度。已有标定内参和位姿时，可用 `--cameras` 导入与图像顺序对应的 NPZ，键为 `intrinsics` 和世界到相机的 `extrinsics`。独立测得米制比例后，可用 `--meters-per-unit` 指定换算系数。
+轻量档可用 `--profile gpu16 --resolution 336 --memory-gib 12 --dense`。加密模式将每视角采样上限提到 16 万，并将融合体素边长减半，最终输出上限仍为 100 万点。TUM 盆栽留出背面的逐像素深度吻合率由 0.70% 提升到 3.83%，同等 ±2 像素范围下由 13.90% 提升到 38.09%。默认使用相对尺度。已有标定时，可用 `--cameras` 导入与图像顺序对应的 NPZ，键为 `intrinsics` 和世界到相机的 `extrinsics`。独立测得米制比例后，可用 `--meters-per-unit` 指定换算系数。 [加密融合记录](eval/acceptance.md#加密融合与可见深度校准)
+
+命令加 `--tsdf` 可复现连续表面实验，同目录额外输出 `surface.glb` 和表面采样 `surface.ply`。在「单图生成 3D 场景」展开「场景类型与文件导入」，即可打开此 GLB、侧移、旋转并重新下载。要从该网格采样 PLY，在「场景表面点云」选择「物体与环境」。三组实拍各留 3 帧，两档 TSDF 都未达到严格质量门槛。精度对照使用加密点云，连续网格用于检查表面及孔洞。 [三组实拍与复现](eval/acceptance.md#连续表面与实拍留出验收) · [评测原始值](eval/tsdf_real_checks.json)
 
 ## 评测、代码与许可
 

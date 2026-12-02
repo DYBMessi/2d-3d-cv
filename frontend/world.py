@@ -161,6 +161,9 @@ def world_controls(pipeline: Pipeline, workspace: Path, photo: gr.Image, selecti
         try:
             path = Path(filename)
             metadata = _mesh_metadata(path)
+            if metadata.get("engine") == "multiview-tsdf":
+                layers = f"多视角 TSDF · {metadata.get('mesh_faces', 0):,} 个三角面"
+                return str(path), str(path), f"已打开 · {layers}", "连续表面由多视角可见深度融合。", None
             description = metadata.get("scene_plan", {}).get("description", "")
             return str(path), str(path), f"已打开 · {metadata.get('mesh_faces', 0):,} 个三角面", description, None
         except (ValueError, OSError, KeyError, TypeError, AttributeError) as error:
@@ -171,16 +174,21 @@ def world_controls(pipeline: Pipeline, workspace: Path, photo: gr.Image, selecti
             return None, None, "请先生成或打开场景 GLB。"
         try:
             source = Path(filename)
-            _mesh_metadata(source)
+            metadata = _mesh_metadata(source)
+            multiview = metadata.get("engine") == "multiview-tsdf"
+            object_only = scope == "objects"
+            if multiview and object_only:
+                return None, None, "多视角网格按整场景融合。请选择「物体与环境」采样。"
             directory = workspace / uuid4().hex
             directory.mkdir()
-            object_only = scope == "objects"
-            name = "object-surfaces-estimate.ply" if object_only else "scene-surfaces-estimate.ply"
+            name = ("multiview-surfaces.ply" if multiview else
+                    "object-surfaces-estimate.ply" if object_only else "scene-surfaces-estimate.ply")
             output = directory / name
             count = write_surface_cloud(source, output, max_points=pipeline.profile.max_points,
                                         object_only=object_only)
             group = "物体" if object_only else "物体与环境"
-            return output, output, f"{group} · {count:,} 个网格表面采样点 · 侧后形状沿用单图估计。"
+            origin = "多视角融合" if multiview else "侧后形状沿用单图估计"
+            return output, output, f"{group} · {count:,} 个网格表面采样点 · {origin}。"
         except (ValueError, OSError) as error:
             LOG.info("Scene surface sampling failed: %s", error)
             return None, None, f"采样失败。{error}"

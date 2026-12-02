@@ -169,6 +169,23 @@ def main():
             "retained_views": sum(view["kept"] > 0 for view in report["views"]),
             **score(coordinates(xyz, to_world), rear, target),
         }
+        if "tsdf" in report:
+            import trimesh
+            from eval.mesh_projection import depth_scores, point_depth, triangle_depth
+
+            mesh = trimesh.load_scene(args.da3_output / "surface.glb", process=False).to_geometry()
+            world_to_rear = rear.world_to_camera @ to_world
+            args_view = rear.frame.intrinsics, rear.frame.depth.shape
+            point_image = point_depth(coordinates(xyz, world_to_rear), *args_view)
+            mesh_image = triangle_depth(coordinates(mesh.vertices, world_to_rear), mesh.faces, *args_view)
+            sample = PlyData.read(args.da3_output / "surface.ply")["vertex"]
+            sample_xyz = np.column_stack((sample["x"], sample["y"], sample["z"]))
+            result["surface_evaluation"] = {
+                "settings": report["tsdf"],
+                "points": depth_scores(point_image, rear.frame.depth, target),
+                "mesh": depth_scores(mesh_image, rear.frame.depth, target),
+                "sampled_mesh": score(coordinates(sample_xyz, to_world), rear, target),
+            }
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

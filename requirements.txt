@@ -2,6 +2,7 @@
 gradio==6.32.0
 numpy==2.5.5
 scipy==1.18.1
+scikit-image==0.26.0
 plyfile==1.1.5
 trimesh==5.2.2
 Pillow==13.0.0
