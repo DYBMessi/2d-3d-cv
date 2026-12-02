@@ -1,0 +1,1423 @@
+{
+  "date": "2026-11-28",
+  "scope": "当前代码的开发回归。双树为用户提供的单一照片，图像与网格存于本地。",
+  "tree_profile": {
+    "objects": [
+      {
+        "object_id": "object-1",
+        "crown_form": "rounded",
+        "depth_to_width_before": 1.1,
+        "depth_to_width_after": 0.82,
+        "connected_components": 1,
+        "watertight": true,
+        "faces": 8320,
+        "inferred_mask_pixels": 5866
+      },
+      {
+        "object_id": "object-2",
+        "crown_form": "rounded",
+        "depth_to_width_before": 1.1,
+        "depth_to_width_after": 0.82,
+        "connected_components": 1,
+        "watertight": true,
+        "faces": 8320
+      }
+    ],
+    "source_overlap_rays_sampled": 64,
+    "source_overlap": {
+      "front": "object-2",
+      "rear": "object-1",
+      "shared_rays": 47,
+      "correct_front_rays": 47,
+      "rear_scale": 1.17,
+      "front_scale": 0.94
+    },
+    "views_verified": [
+      "source",
+      "right_90_degrees",
+      "rear_180_degrees",
+      "restore_scene"
+    ],
+    "cold_fast_plan_browser_s": 10.433,
+    "warm_detailed_plan_browser_s": 4.642,
+    "browser_error_count": 0
+  },
+  "six_view_projection": {
+    "public_example": "assets/examples/apple-and-pear.jpg",
+    "public_example_view_count": 6,
+    "public_example_screenshot": "eval/six-views-apple.png",
+    "focused_tree_points": 21880,
+    "focused_tree_slice_counts": {
+      "depth": [
+        14709,
+        6389,
+        710,
+        56,
+        10,
+        6
+      ],
+      "height": [
+        304,
+        2075,
+        5543,
+        5949,
+        5156,
+        2853
+      ],
+      "width": [
+        3835,
+        6280,
+        6337,
+        4127,
+        1269,
+        32
+      ]
+    }
+  },
+  "local_detail_jobs": [
+    {
+      "case": "room",
+      "time_s": 8.259,
+      "objects": 4,
+      "observations": 4
+    },
+    {
+      "case": "table",
+      "time_s": 5.968,
+      "objects": 4,
+      "observations": 4
+    },
+    {
+      "case": "tree",
+      "time_s": 3.271,
+      "objects": 2,
+      "observations": 2
+    }
+  ],
+  "gpu16_budget": {
+    "device": "RTX PRO 6000 Blackwell Server Edition",
+    "device_total_mib": 97887,
+    "budget_mib": 16384,
+    "asset_marching_cubes_resolution": 80,
+    "app_allocator_gib": 4,
+    "single_card_peak_mib": 12069,
+    "single_card_baseline_mib": 8966,
+    "sampling_interval_s": 0.1,
+    "backend_s": 14.54,
+    "measurement_note": "96 GB 实验卡限额，包含该卡已运行的 Qwen 服务与网页进程的待机开销。"
+  },
+  "workspace_ui": {
+    "date": "2026-12-02",
+    "profile": "gpu16",
+    "sample": "assets/examples/apple-and-pear.jpg",
+    "measurement": "同机 Chromium，软件 WebGL，本地细化，快速轮廓。两版各一次，先分析再点击生成，计至网格可交互。静置一秒统计场景画布 WebGL clear 调用。",
+    "before": {
+      "analyze": {
+        "seconds": 4.333,
+        "status": "分析完成 · 本地细化规划 · 4.25 秒"
+      },
+      "generate_after_analysis": {
+        "seconds": 4.801,
+        "status": "生成完成 · 本地细化规划 · 2 个物体 · 4.50 秒 · 相对尺度"
+      },
+      "plan_matches_glb": true,
+      "idle_draws_1s": 14,
+      "pose_redrew": true
+    },
+    "after": {
+      "analyze": {
+        "seconds": 5.357,
+        "status": "分析完成 · 本地细化规划 · 4.06 秒"
+      },
+      "generate_after_analysis": {
+        "seconds": 1.91,
+        "status": "生成完成 · 本地细化规划（复用已分析规划） · 2 个物体 · 1.64 秒 · 相对尺度"
+      },
+      "plan_matches_glb": true,
+      "idle_draws_1s": 0,
+      "pose_redrew": true,
+      "edited_notes_replanned": true
+    },
+    "tested_viewport_widths_px": [
+      320,
+      390,
+      1440
+    ],
+    "scene_tab_top_at_390px_before": 1835,
+    "scene_tab_top_at_390px_after": 528,
+    "target_only_view_matches_download_bytewise": true,
+    "updated_recording_s": 27.52,
+    "target_examples": [
+      {
+        "case_id": "apple",
+        "display_s": 3.751,
+        "rotated": true,
+        "status": "目标：红苹果 · 20,686 个目标点 · 相对尺度",
+        "within_deadline": true,
+        "before_mib": 10533,
+        "peak_mib": 10533
+      },
+      {
+        "case_id": "coffee",
+        "display_s": 3.734,
+        "rotated": true,
+        "status": "目标：咖啡杯 · 36,994 个目标点 · 相对尺度",
+        "within_deadline": true,
+        "before_mib": 8946,
+        "peak_mib": 8946
+      },
+      {
+        "case_id": "tea",
+        "display_s": 3.162,
+        "rotated": true,
+        "status": "目标：玻璃茶杯 · 45,000 个目标点 · 相对尺度",
+        "within_deadline": true,
+        "before_mib": 8946,
+        "peak_mib": 8946
+      }
+    ],
+    "changed_photo_during_inference": "已验证。生成期间切换照片，下一张照片的点云生成后，旧场景预览与状态均为空。"
+  },
+  "depth_edge_repair": {
+    "date": "2026-12-02",
+    "method": "每档固定同一组历史 gpu16 目标框，推理一次深度及 SAM 2.1 掩码。图像与相机一致，只比较目标边缘修正。",
+    "fixture": "40 个污染像素按已知斜面深度修复，绝对误差不超过 0.007 相对单位。其余像素（含 3 像素宽细条）逐值相同。",
+    "profiles": {
+      "gpu16": {
+        "cases": [
+          {
+            "case": "M01",
+            "profile": "gpu16",
+            "image": "assets/holdout_followup/photos/M01-000000283412.jpg",
+            "label": "小狗",
+            "points": 73873,
+            "corrected": 14,
+            "repair_ms": 25.11,
+            "p99_9": [
+              1.20736,
+              1.20736
+            ],
+            "max": [
+              1.23397,
+              1.23397
+            ]
+          },
+          {
+            "case": "M13",
+            "profile": "gpu16",
+            "image": "assets/holdout_followup/photos/M13-000000410880.jpg",
+            "label": "门口放着泰迪熊的长椅",
+            "points": 9683,
+            "corrected": 35,
+            "repair_ms": 3.74,
+            "p99_9": [
+              0.6356,
+              0.61869
+            ],
+            "max": [
+              0.74404,
+              0.71912
+            ]
+          },
+          {
+            "case": "M20",
+            "profile": "gpu16",
+            "image": "assets/holdout_followup/photos/M20-000000011149.jpg",
+            "label": "摩托车",
+            "points": 20808,
+            "corrected": 101,
+            "repair_ms": 5.22,
+            "p99_9": [
+              1.16898,
+              1.15774
+            ],
+            "max": [
+              1.32111,
+              1.18971
+            ]
+          },
+          {
+            "case": "M31",
+            "profile": "gpu16",
+            "image": "assets/holdout_followup/photos/M31-000000080153.jpg",
+            "label": "狗",
+            "points": 4418,
+            "corrected": 41,
+            "repair_ms": 3.28,
+            "p99_9": [
+              0.67141,
+              0.63453
+            ],
+            "max": [
+              0.68596,
+              0.68596
+            ]
+          },
+          {
+            "case": "M35",
+            "profile": "gpu16",
+            "image": "assets/holdout_followup/photos/M35-000000029596.jpg",
+            "label": "沙发",
+            "points": 19228,
+            "corrected": 47,
+            "repair_ms": 5.87,
+            "p99_9": [
+              0.93674,
+              0.92637
+            ],
+            "max": [
+              1.23534,
+              1.03727
+            ]
+          },
+          {
+            "case": "M40",
+            "profile": "gpu16",
+            "image": "assets/holdout_followup/photos/M40-000000347254.jpg",
+            "label": "杯子",
+            "points": 5021,
+            "corrected": 9,
+            "repair_ms": 2.69,
+            "p99_9": [
+              0.94745,
+              0.94745
+            ],
+            "max": [
+              0.94852,
+              0.94852
+            ]
+          },
+          {
+            "case": "D02",
+            "profile": "gpu16",
+            "image": "assets/robustness/photos/D02-000000013348.jpg",
+            "label": "停机坪上机尾是红色的白色客机",
+            "points": 16962,
+            "corrected": 358,
+            "repair_ms": 10.33,
+            "p99_9": [
+              3.21554,
+              3.21297
+            ],
+            "max": [
+              3.32143,
+              3.32143
+            ]
+          },
+          {
+            "case": "T01",
+            "profile": "gpu16",
+            "image": "assets/robustness/photos/T01-000000174123.jpg",
+            "label": "金属叉子",
+            "points": 12291,
+            "corrected": 30,
+            "repair_ms": 8.04,
+            "p99_9": [
+              0.9612,
+              0.9612
+            ],
+            "max": [
+              0.97083,
+              0.97083
+            ]
+          },
+          {
+            "case": "T02",
+            "profile": "gpu16",
+            "image": "assets/robustness/photos/T02-000000426166.jpg",
+            "label": "停在红墙前的自行车",
+            "points": 6326,
+            "corrected": 207,
+            "repair_ms": 5.03,
+            "p99_9": [
+              0.98196,
+              0.98196
+            ],
+            "max": [
+              0.98546,
+              0.98546
+            ]
+          },
+          {
+            "case": "M05",
+            "profile": "gpu16",
+            "image": "assets/holdout_followup/photos/M05-000000278353.jpg",
+            "label": "羊",
+            "points": 88979,
+            "corrected": 204,
+            "repair_ms": 34.37,
+            "p99_9": [
+              1.15976,
+              1.14758
+            ],
+            "max": [
+              1.43041,
+              1.37586
+            ]
+          },
+          {
+            "case": "M34",
+            "profile": "gpu16",
+            "image": "assets/holdout_followup/photos/M34-000000319935.jpg",
+            "label": "椅子",
+            "points": 9618,
+            "corrected": 172,
+            "repair_ms": 3.72,
+            "p99_9": [
+              1.38847,
+              1.3357
+            ],
+            "max": [
+              1.44771,
+              1.42521
+            ]
+          }
+        ],
+        "median_repair_ms": 5.22,
+        "max_repair_ms": 34.37,
+        "p99_9_lower_count": 7
+      },
+      "lab96": {
+        "cases": [
+          {
+            "case": "M01",
+            "profile": "lab96",
+            "image": "assets/holdout_followup/photos/M01-000000283412.jpg",
+            "label": "小狗",
+            "points": 166220,
+            "corrected": 149,
+            "repair_ms": 55.0,
+            "p99_9": [
+              0.90777,
+              0.90777
+            ],
+            "max": [
+              0.91815,
+              0.91815
+            ]
+          },
+          {
+            "case": "M13",
+            "profile": "lab96",
+            "image": "assets/holdout_followup/photos/M13-000000410880.jpg",
+            "label": "门口放着泰迪熊的长椅",
+            "points": 22187,
+            "corrected": 207,
+            "repair_ms": 7.31,
+            "p99_9": [
+              1.91072,
+              1.88795
+            ],
+            "max": [
+              1.93401,
+              1.92857
+            ]
+          },
+          {
+            "case": "M20",
+            "profile": "lab96",
+            "image": "assets/holdout_followup/photos/M20-000000011149.jpg",
+            "label": "摩托车",
+            "points": 47320,
+            "corrected": 108,
+            "repair_ms": 17.08,
+            "p99_9": [
+              3.34481,
+              2.61059
+            ],
+            "max": [
+              8.80639,
+              8.80639
+            ]
+          },
+          {
+            "case": "M31",
+            "profile": "lab96",
+            "image": "assets/holdout_followup/photos/M31-000000080153.jpg",
+            "label": "狗",
+            "points": 9929,
+            "corrected": 173,
+            "repair_ms": 6.09,
+            "p99_9": [
+              4.12264,
+              3.05128
+            ],
+            "max": [
+              4.3097,
+              4.3097
+            ]
+          },
+          {
+            "case": "M35",
+            "profile": "lab96",
+            "image": "assets/holdout_followup/photos/M35-000000029596.jpg",
+            "label": "沙发",
+            "points": 43324,
+            "corrected": 28,
+            "repair_ms": 12.47,
+            "p99_9": [
+              4.29153,
+              4.26563
+            ],
+            "max": [
+              5.6119,
+              4.87742
+            ]
+          },
+          {
+            "case": "M40",
+            "profile": "lab96",
+            "image": "assets/holdout_followup/photos/M40-000000347254.jpg",
+            "label": "杯子",
+            "points": 11533,
+            "corrected": 7,
+            "repair_ms": 5.18,
+            "p99_9": [
+              0.96741,
+              0.96623
+            ],
+            "max": [
+              1.51591,
+              1.33546
+            ]
+          },
+          {
+            "case": "D02",
+            "profile": "lab96",
+            "image": "assets/robustness/photos/D02-000000013348.jpg",
+            "label": "停机坪上机尾是红色的白色客机",
+            "points": 37456,
+            "corrected": 119,
+            "repair_ms": 21.24,
+            "p99_9": [
+              76.81154,
+              76.81154
+            ],
+            "max": [
+              78.22823,
+              76.81154
+            ]
+          },
+          {
+            "case": "T01",
+            "profile": "lab96",
+            "image": "assets/robustness/photos/T01-000000174123.jpg",
+            "label": "金属叉子",
+            "points": 27387,
+            "corrected": 497,
+            "repair_ms": 16.8,
+            "p99_9": [
+              1.05723,
+              1.04989
+            ],
+            "max": [
+              1.08348,
+              1.07104
+            ]
+          },
+          {
+            "case": "T02",
+            "profile": "lab96",
+            "image": "assets/robustness/photos/T02-000000426166.jpg",
+            "label": "停在红墙前的自行车",
+            "points": 14359,
+            "corrected": 538,
+            "repair_ms": 11.66,
+            "p99_9": [
+              5.09062,
+              5.08876
+            ],
+            "max": [
+              5.14166,
+              5.14166
+            ]
+          },
+          {
+            "case": "M05",
+            "profile": "lab96",
+            "image": "assets/holdout_followup/photos/M05-000000278353.jpg",
+            "label": "羊",
+            "points": 196243,
+            "corrected": 292,
+            "repair_ms": 74.89,
+            "p99_9": [
+              2.08788,
+              2.08655
+            ],
+            "max": [
+              3.12354,
+              2.66782
+            ]
+          },
+          {
+            "case": "M34",
+            "profile": "lab96",
+            "image": "assets/holdout_followup/photos/M34-000000319935.jpg",
+            "label": "椅子",
+            "points": 22361,
+            "corrected": 210,
+            "repair_ms": 5.51,
+            "p99_9": [
+              7.42927,
+              5.33897
+            ],
+            "max": [
+              9.10445,
+              8.09002
+            ]
+          }
+        ],
+        "median_repair_ms": 12.47,
+        "max_repair_ms": 74.89,
+        "p99_9_lower_count": 9
+      }
+    }
+  },
+  "triposr_grid_check": {
+    "method": "96 GB 实验卡，三张照片复用同一目标掩码，以 80 为基线，比较同一正交相机的轮廓相似度。",
+    "runs": [
+      {
+        "case": "M20",
+        "resolution": 80,
+        "faces": 4752,
+        "inference_s": 0.394,
+        "torch_peak_mib": 1890.4,
+        "silhouette_iou_to_80": {
+          "front": 1.0,
+          "side": 1.0
+        }
+      },
+      {
+        "case": "M20",
+        "resolution": 128,
+        "faces": 13224,
+        "inference_s": 0.233,
+        "torch_peak_mib": 1890.4,
+        "silhouette_iou_to_80": {
+          "front": 0.9474,
+          "side": 0.9556
+        }
+      },
+      {
+        "case": "M20",
+        "resolution": 192,
+        "faces": 33326,
+        "inference_s": 0.586,
+        "torch_peak_mib": 1961.4,
+        "silhouette_iou_to_80": {
+          "front": 0.9318,
+          "side": 0.952
+        }
+      },
+      {
+        "case": "M35",
+        "resolution": 80,
+        "faces": 5908,
+        "inference_s": 0.12,
+        "torch_peak_mib": 1890.4,
+        "silhouette_iou_to_80": {
+          "front": 1.0,
+          "side": 1.0
+        }
+      },
+      {
+        "case": "M35",
+        "resolution": 128,
+        "faces": 15292,
+        "inference_s": 0.227,
+        "torch_peak_mib": 1890.4,
+        "silhouette_iou_to_80": {
+          "front": 0.9169,
+          "side": 0.9533
+        }
+      },
+      {
+        "case": "M35",
+        "resolution": 192,
+        "faces": 36414,
+        "inference_s": 0.428,
+        "torch_peak_mib": 1961.4,
+        "silhouette_iou_to_80": {
+          "front": 0.9135,
+          "side": 0.9463
+        }
+      },
+      {
+        "case": "M40",
+        "resolution": 80,
+        "faces": 2540,
+        "inference_s": 0.107,
+        "torch_peak_mib": 1890.4,
+        "silhouette_iou_to_80": {
+          "front": 1.0,
+          "side": 1.0
+        }
+      },
+      {
+        "case": "M40",
+        "resolution": 128,
+        "faces": 7008,
+        "inference_s": 0.178,
+        "torch_peak_mib": 1890.4,
+        "silhouette_iou_to_80": {
+          "front": 0.8759,
+          "side": 0.9279
+        }
+      },
+      {
+        "case": "M40",
+        "resolution": 192,
+        "faces": 17164,
+        "inference_s": 0.405,
+        "torch_peak_mib": 1961.4,
+        "silhouette_iou_to_80": {
+          "front": 0.8659,
+          "side": 0.9044
+        }
+      }
+    ]
+  },
+  "full_surface": {
+    "date": "2026-12-02",
+    "browser_gpu16": {
+      "observed_count": 20686,
+      "completed_count": 45000,
+      "completed_clicked_to_download_s": 7.492,
+      "completed_front_side_changed_share": 0.058,
+      "completed_front_back_changed_share": 0.039,
+      "objects_count": 90000,
+      "environment_count": 90000
+    },
+    "placement_comparison": {
+      "protocol": "固定模型、深度、掩码和相机。比对同一 GLB 物体在原相机坐标系下的前后厚度／横向宽度。原视角投影框使用（左，上，右，下）归一化坐标。无实拍侧面真值。",
+      "same_photo": {
+        "apple": {
+          "before": {
+            "case": "apple",
+            "base": [
+              0.420487642288208,
+              0.4778996706008911,
+              0.9837316572666168
+            ],
+            "placed": [
+              0.28199501474736743,
+              0.33186837874084263,
+              0.5651109047733015
+            ],
+            "bbox": [
+              0.17365839490076934,
+              0.3458310765384723,
+              0.48279650095957255,
+              0.7882286404942737
+            ],
+            "faces": 19012
+          },
+          "after": {
+            "case": "apple",
+            "base": [
+              0.420487642288208,
+              0.4778996706008911,
+              0.9837316572666168
+            ],
+            "placed": [
+              0.2842968765027988,
+              0.3153244205064992,
+              0.3247917772686062
+            ],
+            "bbox": [
+              0.17382197934398222,
+              0.34588274773272465,
+              0.48274543103536033,
+              0.7872664832596242
+            ],
+            "faces": 19012
+          }
+        },
+        "pear": {
+          "before": {
+            "case": "pear",
+            "base": [
+              0.342143177986145,
+              0.6356225609779358,
+              0.8611531555652618
+            ],
+            "placed": [
+              0.2423158506476717,
+              0.4612720982459386,
+              0.5450639765755634
+            ],
+            "bbox": [
+              0.4684444037795811,
+              0.15816801043140402,
+              0.7776467456752827,
+              0.8428536101848848
+            ],
+            "faces": 15004
+          },
+          "after": {
+            "case": "pear",
+            "base": [
+              0.342143177986145,
+              0.6356225609779358,
+              0.8611531555652618
+            ],
+            "placed": [
+              0.2437441348858149,
+              0.4359261708240703,
+              0.2834642988359821
+            ],
+            "bbox": [
+              0.4685175455137835,
+              0.15639375959272267,
+              0.7775353806865146,
+              0.8412582089667255
+            ],
+            "faces": 15004
+          }
+        },
+        "coffee": {
+          "before": {
+            "case": "coffee",
+            "base": [
+              0.5024949312210083,
+              0.49245119094848633,
+              0.6850538551807404
+            ],
+            "placed": [
+              0.5395835279855044,
+              0.4904631617916285,
+              0.6952543367801562
+            ],
+            "bbox": [
+              0.5214166322550109,
+              0.06178740049501555,
+              1.0,
+              0.7105923073158975
+            ],
+            "faces": 12652
+          },
+          "after": {
+            "case": "coffee",
+            "base": [
+              0.5024949312210083,
+              0.49245119094848633,
+              0.6850538551807404
+            ],
+            "placed": [
+              0.5395835279855044,
+              0.4904631617916285,
+              0.6952543367801562
+            ],
+            "bbox": [
+              0.5214166322550109,
+              0.06178740049501555,
+              1.0,
+              0.7105923073158975
+            ],
+            "faces": 12652
+          }
+        },
+        "couch": {
+          "before": {
+            "case": "couch",
+            "base": [
+              0.45066314935684204,
+              0.3011816143989563,
+              0.9163623452186584
+            ],
+            "placed": [
+              0.17820780047786394,
+              0.18716379762458796,
+              0.30842398395175824
+            ],
+            "bbox": [
+              0.002668627146124752,
+              0.6010898469075524,
+              0.3864540372365227,
+              1.0
+            ],
+            "faces": 14912
+          },
+          "after": {
+            "case": "couch",
+            "base": [
+              0.45066314935684204,
+              0.3011816143989563,
+              0.9163623452186584
+            ],
+            "placed": [
+              0.17820780047786394,
+              0.18716379762458796,
+              0.30842398395175824
+            ],
+            "bbox": [
+              0.002668627146124752,
+              0.6010898469075524,
+              0.3864540372365227,
+              1.0
+            ],
+            "faces": 14912
+          }
+        }
+      }
+    },
+    "multi_view_fixture": {
+      "protocol": "已知相机和深度的合成长方体，每面真实坐标可复核。单前景视角；8 个水平视角；12 个含仰俯视角。",
+      "face_order": [
+        "X−",
+        "X+",
+        "Y−",
+        "Y+",
+        "Z−",
+        "Z+"
+      ],
+      "one_view_face_points": [
+        0,
+        0,
+        0,
+        0,
+        1748,
+        0
+      ],
+      "eight_horizontal_face_points": [
+        3790,
+        3760,
+        0,
+        0,
+        3267,
+        3267
+      ],
+      "twelve_face_points": [
+        5044,
+        4961,
+        1842,
+        1863,
+        4233,
+        4253
+      ]
+    },
+    "single_card_gpu16_budget": {
+      "observed_count": 20686,
+      "sampled_count": 45000,
+      "observed_seconds": 6.996,
+      "pipeline_seconds": 13.423,
+      "torch_peak_allocated_mib": 2314,
+      "single_card_baseline_mib": 10387,
+      "single_card_peak_mib": 11999,
+      "gpu_memory_budget_mib": 16384,
+      "resolution": 80
+    },
+    "real_orbit": {
+      "dataset": "TUM RGB-D freiburg1_plant",
+      "inputs": "registered Kinect depth and recorded camera poses",
+      "front": [
+        1305032365.026354,
+        1305032365.05929,
+        1305032365.0403
+      ],
+      "rear": [
+        1305032381.198441,
+        1305032381.20684,
+        1305032381.1902
+      ],
+      "rear_nearest_input_s": 1.27,
+      "orbit_depth_timestamps": [
+        1305032354.845896,
+        1305032356.482444,
+        1305032358.115784,
+        1305032359.717507,
+        1305032361.353596,
+        1305032362.987432,
+        1305032364.62224,
+        1305032365.05929,
+        1305032366.227205,
+        1305032367.858142,
+        1305032369.493663,
+        1305032371.127227,
+        1305032372.728994,
+        1305032374.364907,
+        1305032375.970923,
+        1305032377.640524,
+        1305032379.238614,
+        1305032382.476983,
+        1305032384.112211,
+        1305032385.743325,
+        1305032387.347681,
+        1305032388.983354,
+        1305032390.618377
+      ],
+      "crop_xyxy": [
+        40,
+        170,
+        325,
+        480
+      ],
+      "tolerance_m": 0.03,
+      "estimated_depth_timestamp_delay_s": 0.02,
+      "rear_points": 42849,
+      "single": {
+        "covered_pixels": 1288,
+        "covered_points": 6500,
+        "pixel_coverage_fraction": 0.03006,
+        "pixel_coverage_fraction_with_2px_radius": 0.05055,
+        "point_coverage_fraction": 0.1517,
+        "median_nearest_point_m": 0.0835
+      },
+      "fused": {
+        "covered_pixels": 270,
+        "covered_points": 42849,
+        "pixel_coverage_fraction": 0.0063,
+        "pixel_coverage_fraction_with_2px_radius": 0.13489,
+        "point_coverage_fraction": 1.0,
+        "median_nearest_point_m": 0.011
+      },
+      "views": [
+        {
+          "index": 0,
+          "tested": 55000,
+          "overlap": 0.6347,
+          "verified_with": [
+            1,
+            17,
+            18,
+            19
+          ],
+          "kept": 54478,
+          "reason": ""
+        },
+        {
+          "index": 1,
+          "tested": 55000,
+          "overlap": 0.8339,
+          "verified_with": [
+            0,
+            2,
+            3,
+            4,
+            18,
+            20,
+            21
+          ],
+          "kept": 54056,
+          "reason": ""
+        },
+        {
+          "index": 2,
+          "tested": 55000,
+          "overlap": 0.8257,
+          "verified_with": [
+            1,
+            3,
+            19,
+            20
+          ],
+          "kept": 54063,
+          "reason": ""
+        },
+        {
+          "index": 3,
+          "tested": 55000,
+          "overlap": 0.9448,
+          "verified_with": [
+            1,
+            2,
+            19,
+            20,
+            21
+          ],
+          "kept": 54812,
+          "reason": ""
+        },
+        {
+          "index": 4,
+          "tested": 55000,
+          "overlap": 0.8733,
+          "verified_with": [
+            1,
+            8,
+            21,
+            22
+          ],
+          "kept": 54565,
+          "reason": ""
+        },
+        {
+          "index": 5,
+          "tested": 55000,
+          "overlap": 0.854,
+          "verified_with": [
+            6,
+            7,
+            8,
+            22
+          ],
+          "kept": 54766,
+          "reason": ""
+        },
+        {
+          "index": 6,
+          "tested": 55000,
+          "overlap": 0.9505,
+          "verified_with": [
+            5,
+            7,
+            8,
+            10,
+            22
+          ],
+          "kept": 54856,
+          "reason": ""
+        },
+        {
+          "index": 7,
+          "tested": 55000,
+          "overlap": 0.9277,
+          "verified_with": [
+            5,
+            6,
+            8,
+            9,
+            11,
+            22
+          ],
+          "kept": 54684,
+          "reason": ""
+        },
+        {
+          "index": 8,
+          "tested": 55000,
+          "overlap": 0.9467,
+          "verified_with": [
+            4,
+            5,
+            6,
+            7,
+            9,
+            11,
+            12,
+            13
+          ],
+          "kept": 54539,
+          "reason": ""
+        },
+        {
+          "index": 9,
+          "tested": 55000,
+          "overlap": 0.8813,
+          "verified_with": [
+            7,
+            8,
+            10,
+            11,
+            12,
+            13
+          ],
+          "kept": 54556,
+          "reason": ""
+        },
+        {
+          "index": 10,
+          "tested": 55000,
+          "overlap": 0.2749,
+          "verified_with": [
+            6,
+            9,
+            11,
+            14,
+            15
+          ],
+          "kept": 54947,
+          "reason": ""
+        },
+        {
+          "index": 11,
+          "tested": 55000,
+          "overlap": 0.7157,
+          "verified_with": [
+            7,
+            8,
+            9,
+            10
+          ],
+          "kept": 54437,
+          "reason": ""
+        },
+        {
+          "index": 12,
+          "tested": 55000,
+          "overlap": 0.8542,
+          "verified_with": [
+            8,
+            9,
+            13,
+            16
+          ],
+          "kept": 53961,
+          "reason": ""
+        },
+        {
+          "index": 13,
+          "tested": 55000,
+          "overlap": 0.6595,
+          "verified_with": [
+            8,
+            9,
+            12,
+            14,
+            16
+          ],
+          "kept": 53713,
+          "reason": ""
+        },
+        {
+          "index": 14,
+          "tested": 55000,
+          "overlap": 0.7238,
+          "verified_with": [
+            10,
+            13,
+            15,
+            16
+          ],
+          "kept": 53915,
+          "reason": ""
+        },
+        {
+          "index": 15,
+          "tested": 55000,
+          "overlap": 0.6317,
+          "verified_with": [
+            10,
+            14,
+            16,
+            17
+          ],
+          "kept": 54101,
+          "reason": ""
+        },
+        {
+          "index": 16,
+          "tested": 55000,
+          "overlap": 0.7831,
+          "verified_with": [
+            12,
+            13,
+            14,
+            15,
+            17,
+            18
+          ],
+          "kept": 54274,
+          "reason": ""
+        },
+        {
+          "index": 17,
+          "tested": 55000,
+          "overlap": 0.6046,
+          "verified_with": [
+            0,
+            15,
+            16
+          ],
+          "kept": 53724,
+          "reason": ""
+        },
+        {
+          "index": 18,
+          "tested": 55000,
+          "overlap": 0.8658,
+          "verified_with": [
+            0,
+            1,
+            16
+          ],
+          "kept": 54680,
+          "reason": ""
+        },
+        {
+          "index": 19,
+          "tested": 55000,
+          "overlap": 0.5606,
+          "verified_with": [
+            0,
+            2,
+            3,
+            20
+          ],
+          "kept": 53948,
+          "reason": ""
+        },
+        {
+          "index": 20,
+          "tested": 55000,
+          "overlap": 0.9656,
+          "verified_with": [
+            1,
+            2,
+            3,
+            19
+          ],
+          "kept": 54636,
+          "reason": ""
+        },
+        {
+          "index": 21,
+          "tested": 55000,
+          "overlap": 0.9269,
+          "verified_with": [
+            1,
+            3,
+            4,
+            22
+          ],
+          "kept": 54678,
+          "reason": ""
+        },
+        {
+          "index": 22,
+          "tested": 55000,
+          "overlap": 0.797,
+          "verified_with": [
+            4,
+            5,
+            6,
+            7,
+            21
+          ],
+          "kept": 54707,
+          "reason": ""
+        }
+      ],
+      "da3": {
+        "model": "depth-anything/DA3-SMALL",
+        "resolution": 336,
+        "elapsed_s": 6.615,
+        "points": 257561,
+        "torch_peak_mib": 742.5,
+        "input_views": 23,
+        "retained_views": 23,
+        "covered_pixels": 301,
+        "covered_points": 42848,
+        "pixel_coverage_fraction": 0.00702,
+        "pixel_coverage_fraction_with_2px_radius": 0.139,
+        "point_coverage_fraction": 0.99998,
+        "median_nearest_point_m": 0.0112
+      },
+      "source": "https://webshare.cvg.cit.tum.de/g/rgbd/dataset/",
+      "archive": "https://webshare.cvg.cit.tum.de/g/rgbd/dataset/freiburg1/rgbd_dataset_freiburg1_plant.tgz"
+    }
+  },
+  "dense_fusion": {
+    "dataset": "TUM RGB-D freiburg1_plant",
+    "protocol": "Same 23 input RGB frames, recorded camera poses, DA3-Small 336, fixed held-out rear RGB-D frame, 42,849 valid depth pixels. GPU0 Blackwell RTX PRO 6000 with 12 GiB PyTorch allocation cap. Other-device software unaffected.",
+    "metrics": {
+      "standard": {
+        "model": "depth-anything/DA3-SMALL",
+        "resolution": 336,
+        "elapsed_s": 7.655,
+        "points": 257561,
+        "torch_peak_mib": 742.5,
+        "dense": false,
+        "voxel_size": 0.023215800715962576,
+        "points_before_voxels": 1232573,
+        "input_views": 23,
+        "retained_views": 23,
+        "covered_pixels": 301,
+        "covered_points": 42848,
+        "pixel_coverage_fraction": 0.00702,
+        "pixel_coverage_fraction_with_2px_radius": 0.139,
+        "point_coverage_fraction": 0.99998,
+        "median_nearest_point_m": 0.0112,
+        "gpu0_start_mib": 2736,
+        "gpu0_peak_mib": 4484
+      },
+      "dense": {
+        "model": "depth-anything/DA3-SMALL",
+        "resolution": 336,
+        "elapsed_s": 8.78,
+        "points": 786307,
+        "torch_peak_mib": 742.5,
+        "dense": true,
+        "voxel_size": 0.011607461412939642,
+        "points_before_voxels": 1518021,
+        "input_views": 23,
+        "retained_views": 23,
+        "covered_pixels": 1642,
+        "covered_points": 42849,
+        "pixel_coverage_fraction": 0.03832,
+        "pixel_coverage_fraction_with_2px_radius": 0.38085,
+        "point_coverage_fraction": 1.0,
+        "median_nearest_point_m": 0.0061,
+        "gpu0_start_mib": 2736,
+        "gpu0_peak_mib": 4484
+      }
+    },
+    "resolution_controls": [
+      {
+        "resolution": 504,
+        "points": 1000000,
+        "elapsed_s": 11.98,
+        "pixel_coverage_fraction": 0.03193,
+        "pixel_coverage_fraction_with_2px_radius": 0.35777
+      },
+      {
+        "resolution": 756,
+        "points": 1000000,
+        "elapsed_s": 12.801,
+        "pixel_coverage_fraction": 0.03319,
+        "pixel_coverage_fraction_with_2px_radius": 0.37653
+      }
+    ],
+    "uncalibrated_diagnostic": {
+      "mode": "No camera inputs, same 23 RGB frames. The absolute/metric transform computed from all camera centres for evaluation only. Held-out frame and plant mask do not enter DA3, fusion or alignment.",
+      "held_out_points": 42849,
+      "retained_views": 23,
+      "points": 765421,
+      "pose_center_rmse_m": 0.09349,
+      "pose_rotation_median_deg": 3.452,
+      "covered_pixels": 1196,
+      "covered_points": 42050,
+      "pixel_coverage_fraction": 0.02791,
+      "pixel_coverage_fraction_with_2px_radius": 0.32762,
+      "point_coverage_fraction": 0.98135,
+      "median_nearest_point_m": 0.0082
+    }
+  },
+  "visible_depth_alignment": {
+    "protocol": "相同照片、SAM 掩码、DA3、相机和 TripoSR 网格。对相机首个网格交点与 DA3 可见深度比较中位绝对对数误差。单图几何数值为相对尺度。",
+    "cases": [
+      {
+        "case": "apple",
+        "rays": 93,
+        "scale": 1.133777499814478,
+        "median_log_error_before": 0.12555497777772384,
+        "median_log_error_after": 0.009492878669963817,
+        "max_image_box_change": 1.1102230246251565e-16
+      },
+      {
+        "case": "pear",
+        "rays": 91,
+        "scale": 1.208071487621889,
+        "median_log_error_before": 0.18902527625658636,
+        "median_log_error_after": 0.012145395503257467,
+        "max_image_box_change": 1.1102230246251565e-16
+      },
+      {
+        "case": "coffee",
+        "rays": 95,
+        "scale": 1.1752287697519928,
+        "median_log_error_before": 0.16146282630626285,
+        "median_log_error_after": 0.03390348053276768,
+        "max_image_box_change": 0.0
+      },
+      {
+        "case": "couch",
+        "rays": 80,
+        "scale": 1.25,
+        "median_log_error_before": 0.4632357884317645,
+        "median_log_error_after": 0.24009223711755473,
+        "max_image_box_change": 5.551115123125783e-17
+      }
+    ]
+  }
+}

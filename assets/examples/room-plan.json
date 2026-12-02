@@ -1,0 +1,23 @@
+{
+  "scene_type": "indoor",
+  "description": "相机朝客厅的落地窗拍摄。左前是浅色扶手椅，右前是浅色沙发，茶几位于两者之间。木色顶面覆盖室内，窗墙与右侧墙连接，家具由地板支撑。近处画外墙与家具背面使用估计形体。",
+  "surfaces": [
+    {"id":"floor","kind":"floor","source":"observed","color":"#a99478","anchors_uv":[[0.17,0.94],[0.45,0.83],[0.63,0.72]]},
+    {"id":"far-wall","kind":"wall","source":"observed","relative_side":"far","connects_to":["floor"],"color":"#b3a08a"},
+    {"id":"right-wall","kind":"wall","source":"observed","relative_side":"right","connects_to":["floor","far-wall"],"color":"#c8b397"},
+    {"id":"ceiling","kind":"ceiling","source":"observed","color":"#63503b"}
+  ],
+  "openings": [
+    {"id":"window","kind":"window","source":"observed","wall_id":"far-wall","bbox_uv":[0.55,0.23,0.86,0.67],"position_on_wall":"right"}
+  ],
+  "objects": [
+    {"id":"armchair","label":"扶手椅","bbox_uv":[0.164,0.577,0.403,0.944],"source":"observed","support_id":"floor","facing":"camera","color":"#ded1ac"},
+    {"id":"sofa","label":"沙发","bbox_uv":[0.627,0.602,1.0,0.987],"source":"observed","support_id":"floor","facing":"left","color":"#e0cb9d"},
+    {"id":"coffee-table","label":"茶几","bbox_uv":[0.429,0.642,0.676,0.972],"source":"observed","support_id":"floor","color":"#61452f"}
+  ],
+  "background": [],
+  "assumptions": [
+    {"target_id":"sofa","reason":"遮挡处使用完整沙发模板，背面纹理由主色推断。"},
+    {"target_id":null,"reason":"画外墙按室内边界补全，尺寸采用相对尺度。"}
+  ]
+}

@@ -1,0 +1,4 @@
+case_id,image,prompt,expected,x_min,y_min,x_max,y_max
+apple,assets/examples/apple-and-pear.jpg,找黄色梨左边的红苹果,红苹果,0.16,0.34,0.48,0.78
+coffee,assets/examples/coffee-and-spoon.jpg,请选择白盘子右上方的咖啡杯,白色咖啡杯,0.53,0.08,0.9,0.63
+tea,assets/examples/tea-cups.jpg,选离镜头最近的玻璃茶杯,前面的玻璃茶杯,0.02,0.04,0.59,0.85

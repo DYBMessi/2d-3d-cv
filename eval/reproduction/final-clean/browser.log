@@ -1,0 +1,3 @@
+{"case_id": "apple", "display_s": 3.262, "rotated": true, "status": "目标：红苹果 · 20,686 个目标点 · 相对尺度", "within_deadline": true, "before_mib": 8820, "peak_mib": 8868}
+{"case_id": "coffee", "display_s": 3.608, "rotated": true, "status": "目标：咖啡杯 · 36,994 个目标点 · 相对尺度", "within_deadline": true, "before_mib": 8868, "peak_mib": 8868}
+{"case_id": "tea", "display_s": 3.499, "rotated": true, "status": "目标：玻璃茶杯 · 45,000 个目标点 · 相对尺度", "within_deadline": true, "before_mib": 8868, "peak_mib": 8918}

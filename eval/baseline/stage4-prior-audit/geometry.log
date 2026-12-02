@@ -1,0 +1,10 @@
+test_box_validation_and_no_target (__main__.GeometryChecks.test_box_validation_and_no_target) ... ok
+test_connected_region_and_vertex_only_ply (__main__.GeometryChecks.test_connected_region_and_vertex_only_ply) ... ok
+test_missing_input_and_bad_image_do_not_poison_next_request (__main__.GeometryChecks.test_missing_input_and_bad_image_do_not_poison_next_request) ... ok
+test_nested_boxes_for_one_target_and_distinct_candidates (__main__.GeometryChecks.test_nested_boxes_for_one_target_and_distinct_candidates) ... ok
+test_projection_preserves_expected_geometry_and_color (__main__.GeometryChecks.test_projection_preserves_expected_geometry_and_color) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.039s
+
+OK

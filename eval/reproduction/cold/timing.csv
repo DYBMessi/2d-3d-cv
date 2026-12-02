@@ -1,0 +1,4 @@
+event,timestamp,elapsed_s
+cold_download_started,2026-11-27T14:57:30.987356+08:00,0.00
+apple_rotation_screenshot_written,2026-11-27T15:23:22.196850+08:00,1551.21
+all_browser_cases_passed,2026-11-27T15:23:35+08:00,1564.01

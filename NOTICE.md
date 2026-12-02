@@ -1,0 +1,18 @@
+# 第三方来源与许可证
+
+[MIT](LICENSE) 适用于仓库自有代码和文档。下列依赖和素材分别遵循原有许可。
+
+| 项目 | 用途与许可 |
+| --- | --- |
+| Apollo-Spatial-VLM | 参考架构及官方基线验证，提交 `2724c76fd4e4ee54b794d4b5d5034fce0167d05c`。运行记录中的 Apollo 服务来自上游独立检出。 [上游仓库](https://github.com/mraad/Apollo-Spatial-VLM/tree/2724c76fd4e4ee54b794d4b5d5034fce0167d05c) |
+| Depth Anything 3 | 深度推理及原始 Sydney Opera House 示例图，历史截图包含该照片。DA3 源码使用 Apache 2.0。 [固定源码及许可](https://github.com/ByteDance-Seed/Depth-Anything-3/tree/41736238f5bced4debf3f2a12375d2466874866d) · [官方原图](https://github.com/ByteDance-Seed/Depth-Anything-3/blob/41736238f5bced4debf3f2a12375d2466874866d/assets/examples/SOH/000.png) · [Metric Large](https://huggingface.co/depth-anything/DA3METRIC-LARGE) · [Small](https://huggingface.co/depth-anything/DA3-SMALL) |
+| Qwen | 视觉语言模型，Apache 2.0。 [Qwen3.6-27B](https://huggingface.co/Qwen/Qwen3.6-27B) · [Qwen3-VL-8B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct) |
+| SAM 2.1 | 目标掩码。SAM 2 代码及检查点采用 Apache 2.0。 [代码和许可](https://github.com/facebookresearch/sam2/tree/2b90b9f5ceec907a1c18123530e92e794ad901a4) · [Hiera Tiny](https://huggingface.co/facebook/sam2.1-hiera-tiny) |
+| TripoSR | 可选的图生 3D 资产模型，代码和权重采用 MIT。 [固定源码](https://github.com/VAST-AI-Research/TripoSR/tree/107cefdc244c39106fa830359024f6a2f1c78871) · [模型和许可](https://huggingface.co/stabilityai/TripoSR) |
+| Faster Whisper | 中文转写，库和 Small 模型使用 MIT。 [代码及许可](https://github.com/SYSTRAN/faster-whisper) · [Small 模型](https://huggingface.co/Systran/faster-whisper-small) |
+| Gradio | 界面与点云预览，Apache 2.0。 [项目与许可](https://github.com/gradio-app/gradio) |
+| Three.js | GLB 漫游和环绕查看，MIT。 [许可证](https://github.com/mrdoob/three.js/blob/r181/LICENSE) |
+
+- 苹果、咖啡和茶杯样例来自 Wikimedia Commons。相应截图保留这些图片的署名和许可，其中含茶杯的衍生图片按 CC BY-SA 2.0 提供。 [逐素材来源](assets/examples/SOURCES.md)
+- COCO 图片保留 CC BY 2.0。相关测试截图和报告对照图裁切或添加了预览和标注，原照作者和链接按用例编号查询。 [历史样本来源](assets/robustness/SOURCES.md) · [首批独立来源](assets/holdout/README.md) · [二次独立来源](assets/holdout_followup/README.md)
+- 录屏和测试样本的中文语音由 Piper 合成。发音文本和录音路径见 [录音复测说明](eval/reproduce.md)。

@@ -1,0 +1,11 @@
+case_id,repeat,input_wav,expected,transcript,recording_source_s,recording_captured_s,release_to_text_s,expected_direction,direction_match,within_2_s
+apple-left,1,voice_samples/apple-left.wav,找黄色梨左边的红苹果,找黄色李左边的红苹果。,2.861,2.94,0.953,左边,True,True
+apple-left,2,voice_samples/apple-left.wav,找黄色梨左边的红苹果,找黄色李左边的红苹果。,2.861,3.0,0.928,左边,True,True
+coffee-upper-right,1,voice_samples/coffee-upper-right.wav,请选择白盘子右上方的咖啡杯,请选择白盘子 右上方的咖啡杯。,3.152,3.96,1.022,右上方,True,True
+coffee-upper-right,2,voice_samples/coffee-upper-right.wav,请选择白盘子右上方的咖啡杯,请选择白盘子 右上方的咖啡杯。,3.152,3.24,1.02,右上方,True,True
+tea-nearest,1,voice_samples/tea-nearest.wav,选离镜头最近的玻璃茶杯,选离镜头最近的玻璃茶杯。,2.722,3.54,1,最近,True,True
+tea-nearest,2,voice_samples/tea-nearest.wav,选离镜头最近的玻璃茶杯,选离镜头最近的玻璃茶杯。,2.722,2.82,0.917,最近,True,True
+pear-right,1,voice_samples/pear-right.wav,选择红苹果右边的黄色梨,选择红苹果右边的黄色梨。,2.838,2.94,0.934,右边,True,True
+pear-right,2,voice_samples/pear-right.wav,选择红苹果右边的黄色梨,选择红苹果右边的黄色梨。,2.838,2.94,0.907,右边,True,True
+tea-behind,1,voice_samples/tea-behind.wav,选择前面那只杯子后方的茶杯,选择前面纳纸杯子后方的茶杯。,3.059,3.18,0.92,前面|后方,True,True
+tea-behind,2,voice_samples/tea-behind.wav,选择前面那只杯子后方的茶杯,选择前面纳纸杯子后方的茶杯。,3.059,3.18,0.902,前面|后方,True,True

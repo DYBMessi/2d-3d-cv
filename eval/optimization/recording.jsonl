@@ -1,0 +1,1 @@
+{"test": "text_voice_point_cloud_match", "raw_transcript": "找黄色李左边的红苹果。", "confirmed_prompt": "找黄色梨左边的红苹果", "target": "目标：红苹果 · 20,686 个目标点 · 相对尺度", "scene_sha256": "f84f989437a3e302d26f024b82810c78bef3cbb59566feed622c07e9ba7f7261", "speech_start_ms": 11013, "output": "eval/voice_demo.mp4", "video_s": 27.52, "recorded": "2026-12-02"}

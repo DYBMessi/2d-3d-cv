@@ -1,0 +1,4 @@
+[93m[WARN ] Dependency `gsplat` is required for rendering 3DGS. Install via: pip install git+https://github.com/nerfstudio-project/gsplat.git@0b4dddf04cb687367602c01196913cde6a743d70[0m
+{"depth": "da3", "vlm": null, "seconds": 0.961, "bytes": 456492, "targets_3d": 0}
+{"depth": "da3", "vlm": "Qwen/Qwen3-VL-8B-Instruct", "seconds": 1.508, "bytes": 721406, "targets_3d": 1}
+{"version": "0.2.1", "device": "cuda", "cases": 2, "status": "passed"}

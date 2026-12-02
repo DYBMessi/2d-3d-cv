@@ -1,0 +1,7 @@
+case_id,resolution,original_target_vertices,excluded_preview_vertices,ratio
+R18,756,60000,72,3
+R20,756,55206,250,3
+D01,756,60000,438,3
+R01,756,60000,21,3
+R06,756,60000,31,3
+C02,756,41064,0,3

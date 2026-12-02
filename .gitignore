@@ -1,0 +1,12 @@
+.cache/
+.runs/
+.tools/
+.upstream/
+.venv*/
+__pycache__/
+*.pyc
+.env
+.env.*
+!/.env.example
+*.safetensors
+*.ckpt

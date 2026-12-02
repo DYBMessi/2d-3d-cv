@@ -1,0 +1,24 @@
+run_id,scope,gpu,vlm,depth_model,depth_resolution,case,median_depth_s,torch_allocated_peak_mib,whole_gpu_after_mib,result,browser_display_s,whole_gpu_peak_mib
+depth-small-504,depth_only,RTX PRO 6000 96GB,,DA3-Small,504,apple,0.0679,321.38,,pass,,
+depth-small-756,depth_only,RTX PRO 6000 96GB,,DA3-Small,756,apple,0.0767,494.05,,pass,,
+depth-small-samples,depth_only_plus_annotated_ply,RTX PRO 6000 96GB,,DA3-Small,504,apple|coffee|tea,,,1098,pass,,
+depth-small-cap,depth_only_with_4096_mib_allocator_limit,RTX PRO 6000 96GB,,DA3-Small,504,apple|coffee|tea,,321.39,1098,pass,,
+depth-metric-504,depth_only,RTX PRO 6000 96GB,,DA3METRIC-LARGE,504,apple,0.0641,2160.25,,pass,,
+depth-metric-756,depth_only,RTX PRO 6000 96GB,,DA3METRIC-LARGE,756,apple,0.0773,2544.61,,pass,,
+lab96,full_pipeline,RTX PRO 6000 96GB,Qwen3.6-27B BF16,DA3METRIC-LARGE,756,apple,0.0919,,,pass,5.011,76812
+lab96,full_pipeline,RTX PRO 6000 96GB,Qwen3.6-27B BF16,DA3METRIC-LARGE,756,coffee,0.1005,,,pass,4.872,76812
+lab96,full_pipeline,RTX PRO 6000 96GB,Qwen3.6-27B BF16,DA3METRIC-LARGE,756,tea,0.3567,,,pass_target_visible_with_edge_distortion,4.918,76812
+gpu16-cap,full_pipeline_with_memory_budget,RTX PRO 6000 96GB,Qwen3-VL-8B 4-bit NF4,DA3-Small,504,apple,0.2139,,,pass,3.953,8456
+gpu16-cap,full_pipeline_with_memory_budget,RTX PRO 6000 96GB,Qwen3-VL-8B 4-bit NF4,DA3-Small,504,coffee,0.1091,,,pass,3.350,8456
+gpu16-cap,full_pipeline_with_memory_budget,RTX PRO 6000 96GB,Qwen3-VL-8B 4-bit NF4,DA3-Small,504,tea,0.1392,,,pass_target_visible_with_edge_distortion,3.321,8456
+gpu16-physical,full_pipeline,16GB physical single GPU,Qwen3-VL-8B 4-bit,DA3-Small,504,stage1_cases,,,,requires_hardware,,
+pilot-qwen08,96000_mib_lab_transformers,RTX PRO 6000 96GB,Qwen3.5-0.8B,DA3METRIC-LARGE,756,apple,,,,rendered,4.459,5988
+pilot-qwen08,96000_mib_lab_transformers,RTX PRO 6000 96GB,Qwen3.5-0.8B,DA3METRIC-LARGE,756,coffee,,,,rendered,2.898,5988
+pilot-qwen08,96000_mib_lab_transformers,RTX PRO 6000 96GB,Qwen3.5-0.8B,DA3METRIC-LARGE,756,tea,,,,clarification,,5990
+pilot-qwen08,96000_mib_lab_transformers,RTX PRO 6000 96GB,Qwen3.5-0.8B,DA3METRIC-LARGE,756,sydney,,,,rendered,3.176,6062
+lite-pilot-qwen08,transformers_light_budget,RTX PRO 6000 96GB,Qwen3.5-0.8B,DA3-Small,504,apple,,,,rendered,2.994,3872
+lite-pilot-qwen08,transformers_light_budget,RTX PRO 6000 96GB,Qwen3.5-0.8B,DA3-Small,504,coffee,,,,rendered,2.688,3872
+lite-pilot-qwen08,transformers_light_budget,RTX PRO 6000 96GB,Qwen3.5-0.8B,DA3-Small,504,tea,,,,clarification,,3872
+lite-pilot-vllm,vllm_light_budget,RTX PRO 6000 96GB,Qwen3.5-0.8B,DA3-Small,504,apple,,,,rendered,3.261,11844
+lite-pilot-vllm,vllm_light_budget,RTX PRO 6000 96GB,Qwen3.5-0.8B,DA3-Small,504,coffee,,,,rendered,3.151,11844
+lite-pilot-vllm,vllm_light_budget,RTX PRO 6000 96GB,Qwen3.5-0.8B,DA3-Small,504,tea,,,,clarification,,11846

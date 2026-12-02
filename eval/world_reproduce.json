@@ -1,0 +1,23 @@
+{
+  "clean_environment_process_s": 60.257,
+  "case": {
+    "id": "M34",
+    "profile": "gpu16-clean",
+    "split": "dev",
+    "browser": true,
+    "generated_ready_s": 10.59,
+    "faces": 91167,
+    "visible_faces": 73315,
+    "objects": 5,
+    "bytes": 2440928,
+    "generation": "生成完成 · 5 个物体 · 10.27 秒 · 相对尺度",
+    "reopen_s": 0.299,
+    "start_gpu_mib": 7890,
+    "peak_gpu_mib": 8670
+  },
+  "install_s": 130.053,
+  "viewer_build_s": 4.381,
+  "weights_cache_reused": true,
+  "dependency_wheelhouse": true,
+  "device": "RTX PRO 6000 Blackwell 97887 MiB"
+}
