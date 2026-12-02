@@ -5,7 +5,7 @@
 | 一 · 文本与点云 | 原生 Apollo 用官方歌剧院图验证生成和旋转，服务重启后复跑。两档均通过三张中文文本样例。轻量档在 96 GB 卡上按 16 GB 预算验收。 [Apollo 重跑](baseline/stage4-prior-audit/apollo-2-smoke.log) · [官方点云](baseline/stage4-prior-audit/apollo-point-cloud-rotated.png) · [逐用例与显存](profile_comparison.csv) |
 | 二 · 中文语音 | Chromium 虚拟麦克风实录五条指令，各重复两次。历史回填用时 0.919–1.434 秒，确认同一文本后得到字节一致的场景 PLY。 [逐次原始记录](voice.csv) · [当前演示](voice_demo.mp4) |
 | 三 · 固定集与干预 | 20 张常规图中三轮定位均为 20/20。旧深度连通区 7/20、SAM 2.1 主档 16/20、轻量档 18/20。五类边界每类 2 张。 [历史计分](robustness.md) · [干预](interventions.md) |
-| 四 · 复现与交付 | 按优化候选版本重做 README、PDF 与录屏。精简版本已通过干净克隆实测。公开发布仍受本轮质量门槛、独立实操及授权约束。 [安装与复现条件](reproduce.md) · [代码报告](../report.pdf) · [历史档案](archive.md) |
+| 四 · 复现与交付 | 发布目录提供环境配置、网页入口、语音录屏、逐图评分和两种格式的报告。干净环境的安装记录与每轮几何质量分别核对。 [安装与复现条件](reproduce.md) · [PDF](../report.pdf) · [Word](../report.docx) · [历史档案](archive.md) |
 
 ## 优化轮
 
@@ -252,4 +252,34 @@ mapfile -t depths < "$calibration/depth-files.txt"
 .venv/bin/python -m scripts.fuse_rgbd --rgb "${photos[@]}" --depth "${depths[@]}" \
   --cameras "$calibration/cameras.npz" --depth-units-per-meter 5000 --depth-range .5 5 --output "$result"
 .venv/bin/python -m eval.check_rgbd_quality plant "$sequence" --rgbd-run "$result" --output .runs/rgbd-repair/scores
+```
+
+### 咖啡杯与圆盘回放
+
+复用「咖啡杯」样例和同一份历史规划。旧版全表面点云来自通用图生网格，旧场景的后盘从俯视中心五个位置只命中两处。新版杯身连续，杯口五个检查点都能看到内底，右侧有一个贯通把手。两个盘子俯视中心均命中五处，盘沿四个方向均高于盘心，厚度约为直径的 6%。扩展桌面后，两只盘底与桌面同高，所有底脚检查点均落在桌面范围内。网页复测包含目标点云补全、本地细化、本地快速和导入原规划。
+
+[杯形几何检查](check_cup_asset.py) · [圆盘几何检查](check_plate_asset.py) · [场景支撑回归](check_geometry.py)
+
+### 新照片上传与形状验收
+
+对同一张上传照片执行两次操作。第一次用中文指定物体、生成并下载补全 PLY。第二次清空会话，上传原照，让系统自行规划整景并下载 GLB。两次都核对物体类别、投影外接框与参考框的交并比（IoU ≥0.50），以及投影轮廓与参考轮廓的交并比（IoU ≥0.60）。杯子另查内腔、把手方向与贯通孔，浅盘另查盘心、厚径比与外缘。整景的分数针对指定物体的识别和放置。三维背面缺乏对应实拍，本次按可见轮廓和形体结构判分。
+
+8 张诊断照片与 4 张冻结后才评测的照片均来自 COCO 2017；按照片 ID 和文件摘要与原咖啡样例及仓库已有照片去重。参考轮廓、具体门槛、照片许可与逐图数据随评测清单提供。 [逐图结果](tableware_uploads.json) · [同图修复对照](tableware-repair.jpg) · [咖啡回放与手机格式测试](tableware_repair.json)
+
+| 测试照片 | 轻量 · 目标补全 | 轻量 · 整景内目标 | 主档 · 目标补全 | 主档 · 整景内目标 |
+| --- | ---: | ---: | ---: | ---: |
+| 8 张诊断图 · 改进前 | 4/8 | 4/8 | 未测 | 未测 |
+| 8 张诊断图 · 最终版 | 8/8 | 8/8 | 7/8 | 6/8 |
+| 4 张独立留出 · 最终版 | 3/4 | 2/4 | 3/4 | 1/4 |
+
+裁边杯修正后，轻量档整景中的轮廓 IoU 从 0.504 升至 0.772，左把保持贯通。独立照片中，两档都能单独补全裁边杯、透明果汁杯和鼠标。严重遮挡的长方盘在轻量档目标网格中碎成 9 块，整景规划失败。主档整景漏掉裁边杯；两档整景都把透明杯还原成封口网格。轻量档导出 12/12 个补全 PLY、11/12 个整景 GLB，主档分别导出 12/12、12/12。 [各项通过数](tableware_uploads.jpg)
+
+手机格式测试用已知长椅照片重新编码为带 EXIF 方向 6 和 26 mm 等效焦距的 4800 万像素 JPEG。浏览器上传后正确还原为 4096 × 3072 横图，返回 9,498 个可见目标点、45,000 个补全点，下载的场景包含长椅、泰迪熊、门和窗。此项单独计为上传兼容性测试。
+
+复测时先启动启用了 TripoSR 的网页与本地 VLM，在项目根目录执行以下命令。脚本会缓存照片和参考标注，下载网页生成的 PLY 和 GLB，输出逐例判分。主档可通过 `--url` 指向其服务地址；`--split holdout` 只跑 4 张留出照片。
+
+```bash
+uv pip install --python .venv/bin/python playwright
+.venv/bin/python -m playwright install chromium
+.venv/bin/python -m eval.tableware_uploads --url http://127.0.0.1:7860 --split all
 ```

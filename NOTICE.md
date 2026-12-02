@@ -15,5 +15,6 @@
 | Three.js | GLB 漫游和环绕查看，MIT。 [许可证](https://github.com/mrdoob/three.js/blob/r181/LICENSE) |
 
 - 苹果、咖啡和茶杯样例来自 Wikimedia Commons。相应截图保留这些图片的署名和许可，其中含茶杯的衍生图片按 CC BY-SA 2.0 提供。 [逐素材来源](assets/examples/SOURCES.md)
-- COCO 图片保留 CC BY 2.0。相关测试截图和报告对照图裁切或添加了预览和标注，原照作者和链接按用例编号查询。 [历史样本来源](assets/robustness/SOURCES.md) · [首批独立来源](assets/holdout/README.md) · [二次独立来源](assets/holdout_followup/README.md)
+- 随仓库提供的 COCO 照片采用 CC BY 2.0。相关测试截图和报告对照图裁切或添加了预览和标注，原照作者和链接按用例编号查询。 [历史样本来源](assets/robustness/SOURCES.md) · [首批独立来源](assets/holdout/README.md) · [二次独立来源](assets/holdout_followup/README.md)
+- 杯盘跨照片上传实验使用其他 COCO 照片。原作许可随照片而异，清单逐张给出作者原页、许可和文件摘要。公开材料仅保留这些索引、判分与数值图表。 [上传复测记录](eval/tableware_uploads.json)
 - 录屏和测试样本的中文语音由 Piper 合成。发音文本和录音路径见 [录音复测说明](eval/reproduce.md)。

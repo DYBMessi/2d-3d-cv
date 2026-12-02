@@ -83,6 +83,33 @@ class GeometryChecks(unittest.TestCase):
                     self.assertNotIn("shape_prior", item)
                     self.assertGreater(span[2] / span[0], 1.5)
 
+    def test_flat_tool_preserves_photographed_hole_and_lands_on_its_support(self):
+        import trimesh
+        from scipy.spatial.transform import Rotation
+
+        y, x = np.indices((96, 120))
+        mask = (((x-47)/21)**2 + ((y-55)/17)**2 < 1) | ((x > 45) & (x < 95) & (abs(y-55) < 4))
+        mask &= ((x-45)/10)**2 + ((y-55)/8)**2 > 1
+        k = np.array([[110., 0., 59.5], [0., 110., 47.5], [0., 0., 1.]])
+        frame = DepthMap(np.full((96, 120, 3), 170, np.uint8), np.full((96, 120), 1.4), np.ones_like(mask), k)
+        target = Target("scissors", (.55, .57), (.2, .38, .8, .77))
+        result = SimpleNamespace(depth_frame=frame, target_mask=mask, target=target)
+        image = Image.fromarray(frame.rgb)
+        with (TemporaryDirectory() as folder, patch("pipeline.world._estimate_floor",
+              return_value=(Rotation.from_euler("x", -.55).as_matrix(), -.7))):
+            path, metadata = build_planned_world(None, image, None, selected_object_plan(result),
+                                                 Path(folder), selected=result)
+            mesh = trimesh.load_scene(path, process=False).geometry["object target"]
+        self.assertEqual(metadata["objects"][0]["geometry"], "flat-tool")
+        self.assertTrue(mesh.is_watertight)
+        self.assertEqual(mesh.euler_number, 0)
+        self.assertLess(mesh.extents[1], .06*mesh.extents[0])
+        rotation = np.asarray(metadata["camera"]["rotation"])
+        image_xyz = (mesh.vertices @ rotation)*[1., -1., -1.]
+        projected = np.isfinite(triangle_depth(image_xyz, mesh.faces, k, mask.shape))
+        self.assertFalse(projected[55, 45])
+        self.assertGreater((projected & mask).sum()/(projected | mask).sum(), .90)
+
     def test_depth_edge_repair_keeps_valid_surfaces_and_thin_parts(self):
         y, x = np.indices((100, 120))
         body = (x >= 25) & (x < 90) & (y >= 20) & (y < 70)
@@ -293,6 +320,47 @@ class GeometryChecks(unittest.TestCase):
         with self.assertRaisesRegex(PlanningError, "边框"):
             parse_scene_plan(incomplete.model_dump_json())
 
+    def test_tableware_uses_category_shapes_and_the_dish_center_as_support(self):
+        import trimesh
+        from scipy.spatial.transform import Rotation
+
+        y, x = np.indices((80, 100))
+        masks = {"茶杯": (abs(x-50) < 11) & (y >= 20) & (y < 55),
+                 "white saucer": ((x-50)/25)**2 + ((y-60)/11)**2 < 1.}
+        intrinsics = np.array([[90., 0., 49.5], [0., 90., 39.5], [0., 0., 1.]])
+        rgb = np.full((80, 100, 3), 220, dtype=np.uint8)
+        frame = DepthMap(rgb, np.full((80, 100), 2.), np.ones((80, 100), bool), intrinsics)
+        pipeline = SimpleNamespace(depth=SimpleNamespace(predict=lambda *_: frame),
+                                   _mask=lambda _image, _frame, target: (masks[target.label], "fixture", 0.))
+        plan = ScenePlan(scene_type="tabletop", description="杯和浅盘", background=[], openings=[], assumptions=[],
+                         surfaces=[{"id": "table", "kind": "tabletop", "source": "observed"}],
+                         objects=[{"id": "cup", "label": "茶杯", "source": "observed", "support_id": "dish",
+                                   "bbox_uv": [.36, .23, .64, .71]},
+                                  {"id": "dish", "label": "white saucer", "source": "observed", "support_id": "table",
+                                   "bbox_uv": [.24, .60, .76, .91]}])
+        generator = SimpleNamespace(generate=lambda *_: self.fail("Tableware reached the generic model"))
+        pitch = Rotation.from_euler("x", .38).as_matrix()
+        narrow_table = np.array([[-.15, -.75, -2.2], [.15, .35, -1.8]])
+        with (TemporaryDirectory() as directory,
+              patch("pipeline.world._estimate_floor", return_value=(pitch, -.75)),
+              patch("pipeline.world._room_bounds", return_value=narrow_table)):
+            path, metadata = build_planned_world(pipeline, Image.fromarray(rgb), None, plan, Path(directory),
+                                                 generator=generator)
+            scene = trimesh.load_scene(path, process=False)
+        record = {item["id"]: item for item in metadata["objects"]}
+        dish, cup = scene.geometry["object dish"], scene.geometry["object cup"]
+        self.assertEqual(record["dish"]["geometry"], "plate-profile")
+        self.assertEqual(record["cup"]["geometry"], "cup-profile")
+        self.assertIsNone(record["cup"]["handle_side"])
+        self.assertAlmostEqual(dish.bounds[0, 1], -.75)
+        self.assertAlmostEqual(dish.extents[0], dish.extents[2])
+        self.assertLess(dish.extents[1], .09*dish.extents[0])
+        table = scene.geometry["floor"].bounds[:, [0, 2]]
+        self.assertTrue((table[0] < dish.bounds[0, [0, 2]]).all())
+        self.assertTrue((table[1] > dish.bounds[1, [0, 2]]).all())
+        self.assertAlmostEqual(cup.bounds[0, 1], record["dish"]["dish_center_height"])
+        self.assertLess(cup.bounds[0, 1], dish.bounds[1, 1])
+
     def test_deepseek_request_sends_photo_and_validates_structured_output(self):
         from unittest.mock import Mock
 
@@ -472,6 +540,19 @@ class GeometryChecks(unittest.TestCase):
             self.assertEqual(locate(image, "找最右边的杯子", profile).label, "右杯")
         with patch("pipeline.vlm._request_target", side_effect=["无效输出", '{"label":"杯子","point_2d":[100,200]}']):
             self.assertEqual(locate(image, "找最左边的杯子", profile).point, (0.1, 0.2))
+
+    def test_high_resolution_phone_photo_keeps_orientation_and_focal_length(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "phone.jpg"
+            with Image.new("RGB", (8000, 6000), "white") as sensor:
+                sensor.paste("red", (0, 0, 4000, 3000))
+                exif = Image.Exif()
+                exif[274], exif[41989] = 6, 26
+                sensor.save(path, exif=exif)
+            image, focal = read_image(path)
+            self.assertEqual((image.size, focal), ((3072, 4096), 26))
+            self.assertLess(image.getpixel((2500, 100))[1], 8)
+            self.assertGreater(image.getpixel((100, 100))[1], 245)
 
     def test_missing_input_and_bad_image_do_not_poison_next_request(self):
         pipeline = Pipeline(load_profile("lab96"))

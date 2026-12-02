@@ -31,11 +31,15 @@ class Result:
 def read_image(path: str | Path) -> tuple[Image.Image, float | None]:
     try:
         with Image.open(path) as source:
-            if source.width * source.height > 24_000_000:
-                raise ValueError("图片像素数超过 2400 万，请缩小后重试。")
+            pixels = source.width * source.height
+            if pixels > 64_000_000:
+                raise ValueError("图片像素数超过 6400 万，请缩小后重试。")
             exif = source.getexif()
             focal = exif.get(41989) or exif.get_ifd(34665).get(41989)
             focal_35mm = float(focal) if isinstance(focal, (int, float)) and 1 <= focal <= 1200 else None
+            if pixels > 24_000_000:
+                # Shrink high-resolution phone photos before making a rotated RGB copy.
+                source.thumbnail((4096, 4096), Image.Resampling.LANCZOS)
             return ImageOps.exif_transpose(source).convert("RGB"), focal_35mm
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as error:
         raise ValueError("无法读取图片，请上传有效的 JPG 或 PNG。") from error

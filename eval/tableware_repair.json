@@ -1,0 +1,247 @@
+{
+  "input": "assets/examples/coffee-and-spoon.jpg",
+  "sha256": "8425d4f300a31a61670f66ddd9fa91e5d9cb028cce72fc38cc9a92e371c32667",
+  "prompt": "请选择白盘子右上方的咖啡杯",
+  "protocol": "Development replay using the same photo, selection and imported scene plan. Proportions describe exported meshes in relative units; the hidden surfaces were not measured.",
+  "selected_cup": [
+    {
+      "version": "before",
+      "geometry": "TripoSR",
+      "observed_mask_pixels": 36994,
+      "silhouette_intersection": 36043,
+      "silhouette_union": 40479,
+      "silhouette_iou": 0.8904123125571284,
+      "watertight": true,
+      "body_count": 1,
+      "euler": 2,
+      "face_count": 12652,
+      "handle_side": null,
+      "rim_y": 0.03424912318587303
+    },
+    {
+      "version": "after",
+      "geometry": "cup-profile",
+      "observed_mask_pixels": 36994,
+      "silhouette_intersection": 33666,
+      "silhouette_union": 38311,
+      "silhouette_iou": 0.8787554488267078,
+      "watertight": true,
+      "body_count": 1,
+      "euler": 0,
+      "face_count": 17248,
+      "handle_side": "right",
+      "rim_y": -0.45384645462036133,
+      "ply_points": 45000,
+      "camera_up": [
+        -0.024742542527921792,
+        0.7924775925496698,
+        0.6093989431365412
+      ]
+    }
+  ],
+  "scene": {
+    "before": [
+      {
+        "label": "mug",
+        "geometry": "TripoSR",
+        "extents_x_y_z": [
+          0.5454104,
+          0.5124024,
+          0.7802453
+        ],
+        "mesh_triangles": 12992,
+        "watertight": true,
+        "support_id": "base",
+        "top_center_hits": [
+          -0.4097589374502706,
+          -0.41886127841995213,
+          -0.41359420647405654,
+          -0.40152174221571446,
+          -0.39824812678979593
+        ],
+        "top_opening_depth_ratios": [
+          0.030176655482163056,
+          0.047940705293688865,
+          0.037661533296130416,
+          0.014101016595275982,
+          0.007712257079070936
+        ],
+        "body_top_aspect": 2.3349403375413864,
+        "protrusion_angular_span": 357.21424733820686
+      },
+      {
+        "label": "plate",
+        "geometry": "TripoSR",
+        "extents_x_y_z": [
+          0.9267981,
+          0.0643463,
+          0.3291556
+        ],
+        "mesh_triangles": 10004,
+        "watertight": true,
+        "support_id": "base",
+        "center_hits": [
+          -0.8448822337645752,
+          -0.869736039953038,
+          -0.8598296926715687,
+          -0.8429032941869048,
+          -0.8428588572259548
+        ],
+        "rim_heights": [
+          -0.8870150848823968,
+          null,
+          null,
+          null
+        ],
+        "horizontal_aspect": 2.81568424033838,
+        "height_to_diameter": 0.06942861777946205
+      },
+      {
+        "label": "plate",
+        "geometry": "TripoSR",
+        "extents_x_y_z": [
+          0.8369879,
+          0.5698534,
+          0.5443784
+        ],
+        "mesh_triangles": 4512,
+        "watertight": true,
+        "support_id": "base",
+        "center_hits": [
+          -0.8002201984649777,
+          null,
+          null,
+          null,
+          -0.8443509142448935
+        ],
+        "rim_heights": [
+          -0.4456017838164712,
+          null,
+          null,
+          null
+        ],
+        "horizontal_aspect": 1.5375111551004177,
+        "height_to_diameter": 0.6808383022598261
+      }
+    ],
+    "after": [
+      {
+        "label": "mug",
+        "geometry": "cup-profile",
+        "extents_x_y_z": [
+          0.6348001,
+          0.5017553,
+          0.4756618
+        ],
+        "mesh_triangles": 17248,
+        "watertight": true,
+        "support_id": "base",
+        "footprint_support_fraction": 1.0,
+        "top_center_hits": [
+          -0.8806074261665344,
+          -0.8806074261665344,
+          -0.8806074261665344,
+          -0.8806074261665344,
+          -0.8806074261665344
+        ],
+        "top_opening_depth_ratios": [
+          0.9479999926348796,
+          0.9479999926348796,
+          0.9479999926348796,
+          0.9479999926348796,
+          0.9479999926348796
+        ],
+        "body_top_aspect": 1.0000000391590285,
+        "protrusion_angular_span": 12.98448413620634
+      },
+      {
+        "label": "plate",
+        "geometry": "plate-profile",
+        "extents_x_y_z": [
+          1.0368199,
+          0.0627276,
+          1.0368199
+        ],
+        "mesh_triangles": 2304,
+        "watertight": true,
+        "support_id": "base",
+        "footprint_support_fraction": 1.0,
+        "center_hits": [
+          -0.8844070434570312,
+          -0.8844070434570312,
+          -0.8844070434570308,
+          -0.8844070434570312,
+          -0.8844070434570312
+        ],
+        "rim_heights": [
+          -0.8496735748834641,
+          -0.849673569631856,
+          -0.8496735748834605,
+          -0.8496735623027423
+        ],
+        "horizontal_aspect": 1.0000000377264633,
+        "height_to_diameter": 0.06050002268168785
+      },
+      {
+        "label": "plate",
+        "geometry": "plate-profile",
+        "extents_x_y_z": [
+          1.7703253,
+          0.1071047,
+          1.7703253
+        ],
+        "mesh_triangles": 2304,
+        "watertight": true,
+        "support_id": "base",
+        "footprint_support_fraction": 1.0,
+        "center_hits": [
+          -0.8686367273330688,
+          -0.8686367273330693,
+          -0.8686367273330693,
+          -0.8686367273330688,
+          -0.8686367273330688
+        ],
+        "rim_heights": [
+          -0.8093308198243125,
+          -0.8093308235770196,
+          -0.809330822899776,
+          -0.8093308581475949
+        ],
+        "horizontal_aspect": 1.0000000042085941,
+        "height_to_diameter": 0.06050002112503791
+      }
+    ]
+  },
+  "phone_file_upload": {
+    "fixture": "M13 image enlarged and encoded as a rotated high-resolution JPEG, not an independent camera capture",
+    "source": "assets/holdout_followup/photos/M13-000000410880.jpg",
+    "encoded_pixels": [
+      6000,
+      8000
+    ],
+    "exif_orientation": 6,
+    "equivalent_focal_mm": 26,
+    "restored_dimensions": [
+      4096,
+      3072
+    ],
+    "target": "目标：门口放着泰迪熊的长椅 · 45,000 点 · TripoSR · 单图估计的全表面，侧背形状和颜色由模型推定。",
+    "completion_points": 45000,
+    "scene_status": "生成完成 · 本地规划 · TripoSR · 4 个物体 · 11.25 秒 · 相对尺度",
+    "scene_labels": [
+      "bear",
+      "bench",
+      "door",
+      "window"
+    ],
+    "file_bytes": 1057436,
+    "observed_points": 9498
+  },
+  "web_replay": {
+    "cup": "目标：咖啡杯 · 45,000 点 · 杯口与杯身拟合 · 右侧杯把 · 单图估计的全表面，侧背形状和颜色由模型推定。",
+    "fresh": "生成完成 · 本地细化规划 · TripoSR · 4 个物体 · 10.24 秒 · 相对尺度",
+    "imported": "生成完成 · 导入规划 · TripoSR · 4 个物体 · 2.81 秒 · 相对尺度",
+    "quick": "生成完成 · 本地规划 · TripoSR · 4 个物体 · 6.93 秒 · 相对尺度",
+    "selected_cloud_sha256": "2d50517709844da107faaa366226d2fecc097ec43b4b87712775c46a7e3ed58a"
+  }
+}

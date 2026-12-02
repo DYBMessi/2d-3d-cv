@@ -46,7 +46,7 @@ def example_input(filename: str, prompt: str):
 class CompletedCloud:
     path: Path
     count: int
-    geometry: str
+    method: str
 
 
 @dataclass(frozen=True, eq=False)
@@ -173,8 +173,7 @@ def build_app(pipeline: Pipeline, workspace: Path, voice: ChineseTranscriber | N
 
     def describe_completion(current: Selection):
         completed = current.completed
-        source = "树冠与树干形状拟合" if completed.geometry == "tree-profile" else completed.geometry
-        return (f"目标：{current.result.target.label} · {completed.count:,} 点 · {source} · "
+        return (f"目标：{current.result.target.label} · {completed.count:,} 点 · {completed.method} · "
                 "单图估计的全表面，侧背形状和颜色由模型推定。")
 
     def complete_target(photo_data, current: Selection | None, progress=gr.Progress()):
@@ -187,19 +186,28 @@ def build_app(pipeline: Pipeline, workspace: Path, voice: ChineseTranscriber | N
                 progress(.20, desc="估计物体侧面和背面")
                 mesh, metadata = build_planned_world(pipeline, result.image, None, selected_object_plan(result),
                                                      output, selected=result, generator=asset_model)
-                geometry = metadata["objects"][0]["geometry"]
-                if metadata["objects"][0].get("crown_form"):
-                    geometry = "tree-profile"
-                elif metadata["objects"][0].get("shape_prior") == "round-fruit-depth":
-                    geometry += " + 圆果厚度约束"
-                if geometry == "silhouette":
+                asset = metadata["objects"][0]
+                method = asset["geometry"]
+                if asset.get("crown_form"):
+                    method = "树冠与树干形状拟合"
+                elif method == "cup-profile":
+                    handle = {"left": "左侧杯把", "right": "右侧杯把", "both": "双侧杯把"}.get(
+                        asset.get("handle_side"), "未识别到杯把开孔")
+                    method = f"杯口与杯身拟合 · {handle}"
+                elif method == "plate-profile":
+                    method = "沿可见外沿拟合浅盘" if asset.get("dish_outline") == "contour" else "圆盘盘沿拟合"
+                elif method == "flat-tool":
+                    method = "沿照片轮廓和开孔拟合薄工具"
+                elif asset.get("shape_prior") == "round-fruit-depth":
+                    method += " + 圆果厚度约束"
+                elif method == "silhouette":
                     setup = "请安装图生 3D 模型后再尝试。" if asset_model is None else "可修正目标掩码后重试。"
                     return gr.skip(), gr.skip(), f"当前只得到可见轮廓的近似厚度。{setup}", gr.skip()
                 path = output / "target-full-surface-estimate.ply"
                 progress(.80, desc="在网格前后表面采样")
                 count = write_surface_cloud(mesh, path, max_points=pipeline.profile.max_points // 2,
                                             object_only=True, camera_aligned=True)
-                current = replace(current, completed=CompletedCloud(path, count, geometry))
+                current = replace(current, completed=CompletedCloud(path, count, method))
             except (ValueError, OSError, RuntimeError) as error:
                 LOG.warning("Target completion failed: %s", error)
                 return gr.skip(), gr.skip(), f"全表面估计失败。{error}", gr.skip()

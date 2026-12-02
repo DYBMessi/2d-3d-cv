@@ -13,8 +13,10 @@ from scipy.spatial.transform import Rotation
 import trimesh
 
 from .asset_model import AssetGenerationError, AssetGenerator, NAME as ASSET_MODEL_NAME
+from .cup_asset import cup_rim_rotation, fit_cup_asset, is_cup
 from .depth import DepthMap
 from .depth_edges import repair_depth_edges
+from .plate_asset import fit_plate_asset, is_round_plate, is_table_plate
 from .run import Pipeline, Result
 from .scene_plan import Assumption, SceneObject, ScenePlan
 from .tree_asset import fit_tree_asset
@@ -30,6 +32,7 @@ _ROUND_FRUIT = re.compile(
     r"(?:(?:red|green|yellow|ripe|whole)\s+)*(?:apple|pear)|(?:红|绿|青|黄|黄色|完整的)*(?:苹果|梨|梨子)",
     re.IGNORECASE,
 )
+_FLAT_TOOL = re.compile(r"\b(?:scissors|shears|door key|house key)\b|剪刀|剪子|钥匙", re.IGNORECASE)
 
 
 def selected_object_plan(result: Result) -> ScenePlan:
@@ -119,7 +122,7 @@ def _surface_hint(surfaces, shape):
     return np.asarray(mask, dtype=bool)
 
 
-def _silhouette_mesh(camera: Camera, mask: np.ndarray) -> trimesh.Trimesh | None:
+def _silhouette_mesh(camera: Camera, mask: np.ndarray, *, flat_support: float | None = None) -> trimesh.Trimesh | None:
     """Close a colored, camera-aligned depth surface using the local silhouette width."""
     rows, columns = np.nonzero(mask)
     if len(rows) < 12:
@@ -157,6 +160,25 @@ def _silhouette_mesh(camera: Camera, mask: np.ndarray) -> trimesh.Trimesh | None
     # Fill volume along the view rays. A narrow trunk receives less thickness than its crown.
     radius = distance_transform_edt(np.pad(crop, 1))[1:-1, 1:-1][rows*stride, columns*stride]
     thickness = np.clip((1.8*radius+.5)/frame.intrinsics[0, 0], .002, .30)*depth
+    if flat_support is not None:
+        # Preserve blade and finger-hole boundaries. Intersect the silhouette
+        # with the support plane when it is visible across the entire tool.
+        gauge = .026*np.linalg.norm(np.ptp(rays*depth[:, None], axis=0))
+        underside = np.divide(flat_support, rays[:, 1], out=np.zeros(len(rays)), where=np.abs(rays[:, 1]) > .08)
+        median_depth = np.median(depth)
+        if np.all((underside > .35*median_depth) & (underside < 2.3*median_depth)) and flat_support < -gauge:
+            depth = underside*(1+gauge/flat_support)
+            thickness = underside-depth
+        else:
+            # Inverse depth is affine in normalized image coordinates on a plane.
+            design = np.column_stack((uvs - .5, np.ones(len(uvs))))
+            inv = 1/depth
+            coef = np.linalg.lstsq(design, inv, rcond=None)[0]
+            err = np.abs(design@coef-inv)
+            good = err <= np.quantile(err, .8)
+            coef = np.linalg.lstsq(design[good], inv[good], rcond=None)[0]
+            depth = 1/np.clip(design@coef, .6/median_depth, 1.6/median_depth)
+            thickness = np.full_like(depth, gauge)
     vertices = np.vstack((rays*depth[:, None], rays*(depth+thickness)[:, None]))
     edges = front[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2)
     _, groups, frequencies = np.unique(np.sort(edges, axis=1), axis=0, return_inverse=True, return_counts=True)
@@ -264,21 +286,37 @@ def _asset_position(camera, mesh):
 
 
 def _place_asset(mesh, camera, measure, floor, yaw, scale, walls, item, bounds, *,
-                 depth_width_limit=None, crown_depth_ratio=None):
+                 depth_width_limit=None, crown_depth_ratio=None, preserve_radius=False):
     vertices = mesh.vertices.copy()
     vertices -= [mesh.bounds.mean(0)[0], mesh.bounds[0, 1], mesh.bounds.mean(0)[2]]
     extent = np.maximum(np.ptp(vertices, axis=0), 1e-6)
     rotation = Rotation.from_euler("y", yaw).as_matrix()
     center, width, height = measure
+    target = np.asarray(item.bbox_uv) if item.bbox_uv is not None else None
+    if (preserve_radius and item.support_id and target is not None
+            and target[1] <= .01 and target[3] < .98 and floor < 0):
+        # With the rim outside the photograph, the visible foot and its support
+        # constrain placement more directly than the median depth of the vessel.
+        u = (target[0]+target[2])*.5
+        ray = camera.rays([(u, target[3])])[0]
+        if ray[1] < -.12:
+            contact_depth = floor/ray[1]
+            if .20*scale < contact_depth < 3.*scale:
+                pixels = (target[2]-target[0])*camera.frame.depth.shape[1]
+                width = pixels*contact_depth/camera.frame.intrinsics[0, 0]
+                center = ray*(contact_depth + .25*width)
     rotated_width = max(np.ptp((vertices @ rotation.T)[:, 0]), 1e-6)
     horizontal = width / rotated_width
-    base = np.array([horizontal, height/extent[1], horizontal])
+    vertical = horizontal if preserve_radius else height/extent[1]
+    base = np.array([horizontal, vertical, horizontal])
     lower, upper = bounds
-    target = np.asarray(item.bbox_uv) if item.bbox_uv is not None else None
 
     def placed(params):
-        dx, dz, sx, sy, sz = params
-        size = base * [sx, sy, sz]
+        dx, dz, width_scale, height_scale, *depth_scale = params
+        if preserve_radius:
+            size = base * [width_scale, width_scale * height_scale, width_scale]
+        else:
+            size = base * [width_scale, height_scale, depth_scale[0]]
         if crown_depth_ratio is not None:
             size[2] = crown_depth_ratio * size[0] * extent[0] / extent[2]
         elif depth_width_limit is not None:
@@ -296,6 +334,7 @@ def _place_asset(mesh, camera, measure, floor, yaw, scale, walls, item, bounds, 
                 xz[axis//2] = snapped
         return rotated + (xz[0], floor, xz[1])
 
+    initial = [0., 0., 1., 1.] if preserve_radius else [0., 0., 1., 1., 1.]
     if target is not None:
         def residual(params):
             projected = _projected_box(camera, placed(params))
@@ -304,12 +343,12 @@ def _place_asset(mesh, camera, measure, floor, yaw, scale, walls, item, bounds, 
             return np.r_[.88*(projected-target)/np.tile(span, 2),
                          .26*params[:2], .21*(params[2:]-1.)]
 
-        fit = least_squares(residual, [0., 0., 1., 1., 1.],
-                            bounds=([-.34, -.33, .40, .42, .46], [.34, .33, 1.68, 1.63, 1.8]),
-                            max_nfev=35, diff_step=.005)
+        limits = (([-.34, -.33, .40, .80], [.34, .33, 1.68, 1.25]) if preserve_radius else
+                  ([-.34, -.33, .40, .42, .46], [.34, .33, 1.68, 1.63, 1.8]))
+        fit = least_squares(residual, initial, bounds=limits, max_nfev=35, diff_step=.005)
         mesh.vertices = placed(fit.x)
     else:
-        mesh.vertices = placed([0., 0., 1., 1., 1.])
+        mesh.vertices = placed(initial)
     return mesh
 
 
@@ -347,6 +386,10 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         floor_hint &= ~masks[item.id]
     guided = floor_hint & _surface_hint(plan.surfaces, frame.depth.shape)
     rotation, floor = _estimate_floor(Camera(frame, np.eye(3)), guided if guided.sum() >= 100 else floor_hint, distance)
+    if plan.scene_type == "object" and len(plan.objects) == 1:
+        item = plan.objects[0]
+        if is_cup(item.label, item.visible_shape) and item.id in shape_masks:
+            rotation = cup_rim_rotation(shape_masks[item.id], frame.intrinsics, rotation)
     camera = Camera(frame, rotation)
     points = camera.image_points(frame.valid)
     bounds = _room_bounds(points, floor, distance)
@@ -432,35 +475,56 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         completion = completions.get(item.id)
         asset_mask = completion.mask if completion else shape_mask
         asset_rgb = completion.rgb if completion else frame.rgb
+        support_height = supporting.get(item.support_id, centers[item.id][1] if plan.scene_type == "object" else floor)
+        cup, plate, tree = None, None, None
         mesh = None
-        if generator is not None and asset_mask is not None:
-            try:
-                mesh = generator.generate(asset_rgb, asset_mask)
-                geometry = ASSET_MODEL_NAME
-            except AssetGenerationError as error:
-                warnings.append(f"「{item.label}」{error} 已尝试用照片轮廓或几何模板补建。")
-        tree = fit_tree_asset(item.label, asset_rgb, asset_mask, mesh) if asset_mask is not None else None
-        if tree is not None:
-            mesh = tree.mesh
-            if geometry != ASSET_MODEL_NAME:
-                geometry = "tree-profile"
-        elif mesh is None:
-            if selected is None:
-                mesh = object_asset(item.label, color)
-            if mesh is None and shape_mask is not None:
-                geometry = "silhouette"
-                mesh = _silhouette_mesh(camera, shape_mask)
-            completion = None
+        dish_label = is_table_plate(item.label, item.visible_shape)
+        cup_label = is_cup(item.label, item.visible_shape)
+        if dish_label and shape_mask is not None:
+            plate = fit_plate_asset(camera, shape_mask, support_height, distance, measurements[item.id], color,
+                                    box=item.bbox_uv, nonround=not is_round_plate(item.label, item.visible_shape))
+            if plate is not None:
+                mesh, geometry = plate.mesh, "plate-profile"
+        elif cup_label and shape_mask is not None:
+            cup = fit_cup_asset(item.label, frame.rgb, shape_mask, color)
+            if cup is not None:
+                mesh, geometry = cup.mesh, "cup-profile"
+        elif _FLAT_TOOL.search(item.label) and shape_mask is not None:
+            mesh = _silhouette_mesh(camera, shape_mask, flat_support=support_height)
+            geometry = "flat-tool"
+        if mesh is None and (shape_mask is not None or not (dish_label or cup_label)):
+            if generator is not None and asset_mask is not None:
+                try:
+                    mesh = generator.generate(asset_rgb, asset_mask)
+                    geometry = ASSET_MODEL_NAME
+                except AssetGenerationError as error:
+                    warnings.append(f"「{item.label}」{error} 已尝试用照片轮廓或几何模板补建。")
+            tree = fit_tree_asset(item.label, asset_rgb, asset_mask, mesh) if asset_mask is not None else None
+            if tree is not None:
+                mesh = tree.mesh
+                if geometry != ASSET_MODEL_NAME:
+                    geometry = "tree-profile"
+            elif mesh is None:
+                if selected is None:
+                    mesh = object_asset(item.label, color)
+                if mesh is None and shape_mask is not None:
+                    geometry = "silhouette"
+                    mesh = _silhouette_mesh(camera, shape_mask)
+                completion = None
         if mesh is None:
             warnings.append(f"未生成「{item.label}」，可见轮廓过少或无法分割。")
             continue
         yaw = 0.
+        if cup is not None and cup.opposite_centers_uv is not None:
+            rays = camera.rays(cup.opposite_centers_uv)
+            if np.max(rays[:, 1]) < -.12:
+                across = np.diff(rays/(-rays[:, 1:2]), axis=0)[0]
+                yaw = float(np.clip(np.arctan2(-across[2], across[0]), -np.pi/3, np.pi/3))
         round_fruit = False
         depth_alignment = None
         if geometry == "silhouette":
             used_silhouette = True
-        else:
-            support_height = supporting.get(item.support_id, centers[item.id][1] if plan.scene_type == "object" else floor)
+        elif plate is None and geometry != "flat-tool":
             depth_width_limit = None
             if geometry == "template":
                 yaw = _object_yaw(item.facing, centers[item.id], centers)
@@ -478,11 +542,12 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
                     if round_fruit:
                         depth_width_limit = 1.15
             mesh = _place_asset(mesh, camera, measurements[item.id], support_height, yaw, distance, walls, item, bounds,
-                                depth_width_limit=depth_width_limit, crown_depth_ratio=tree.depth_ratio if tree else None)
+                                depth_width_limit=depth_width_limit, crown_depth_ratio=tree.depth_ratio if tree else None,
+                                preserve_radius=cup is not None)
             if plan.scene_type == "object" and len(plan.objects) == 1 and shape_mask is not None:
                 depth_alignment = align_visible_depth(camera, mesh, shape_mask)
         scene.add_geometry(mesh, node_name=f"object {item.id}", geom_name=f"object {item.id}")
-        supporting[item.id] = mesh.bounds[1, 1]
+        supporting[item.id] = plate.support_height if plate is not None else mesh.bounds[1, 1]
         details.append({
             "id": item.id, "label": item.label, "source": item.source, "visible_faces": len(mesh.faces),
             "geometry": geometry, **_asset_position(camera, mesh),
@@ -491,6 +556,11 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         })
         if tree is not None:
             details[-1].update(crown_form=tree.crown_form, crown_depth_ratio=tree.depth_ratio)
+        if cup is not None:
+            details[-1]["handle_side"] = cup.handle_side
+        if plate is not None:
+            details[-1]["dish_center_height"] = plate.support_height
+            details[-1]["dish_outline"] = plate.outline
         if round_fruit:
             details[-1]["shape_prior"] = "round-fruit-depth"
             warnings.append(f"「{item.label}」的前后厚度使用圆果形状约束。")
@@ -500,6 +570,21 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
             details[-1]["occluded_by"] = list(completion.occluders)
             details[-1]["inferred_pixels"] = int(completion.added.sum())
             warnings.append(f"「{item.label}」被挡住的树冠由同一棵树的可见轮廓推定补全。")
+
+    if plan.scene_type == "tabletop":
+        dish_bounds = np.asarray([item["bounds"] for item in details if item["geometry"] == "plate-profile"
+                                  and math.isclose(item["bounds"][0][1], floor, abs_tol=1e-6)])
+        if len(dish_bounds):
+            table_mesh = scene.geometry["floor"]
+            axes = [0, 2]
+            previous = table_mesh.bounds[:, axes]
+            margin = .02*distance
+            lower = np.minimum(previous[0], dish_bounds[:, 0, axes].min(axis=0) - margin)
+            upper = np.maximum(previous[1], dish_bounds[:, 1, axes].max(axis=0) + margin)
+            coordinates = table_mesh.vertices.copy()
+            normalized = (coordinates[:, axes] - previous[0]) / (previous[1] - previous[0])
+            coordinates[:, axes] = lower + normalized*(upper-lower)
+            table_mesh.vertices = coordinates
 
     occlusion_checks = []
     fitted_ids = set()
@@ -522,7 +607,7 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         mesh = scene.geometry[f"object {item['id']}"]
         if item["id"] in fitted_ids:
             item.update(_asset_position(camera, mesh))
-        if "crown_form" in item:
+        if "crown_form" in item or item["geometry"] in ("cup-profile", "plate-profile"):
             # Cache smooth normals for the GLB exporter after the final placement.
             _ = mesh.vertex_normals
     if not details and (plan.scene_type in ("object", "tabletop") or (generator is not None and plan.objects)):
@@ -533,6 +618,12 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         warnings.append(f"{ASSET_MODEL_NAME} 由照片估计物体形体和顶点颜色。")
     if any("crown_form" in item for item in details):
         warnings.append("树冠按照片的冠幅、轮廓和树干位置生成，侧后方体积采用圆冠或锥冠估计。")
+    if any(item["geometry"] == "cup-profile" for item in details):
+        warnings.append("杯口和杯身按照片轮廓估计，杯把以可见的侧向开孔为依据。")
+    if any(item["geometry"] == "plate-profile" for item in details):
+        warnings.append("浅盘依照可见盘沿和支撑面拟合，中心保留浅凹面。")
+    if any(item["geometry"] == "flat-tool" for item in details):
+        warnings.append("扁平工具保留照片中的外沿与开孔，厚度按工具尺寸估计。")
     for i, data in enumerate(details):
         lo, hi = np.asarray(data["bounds"])
         for other in details[:i]:
@@ -544,7 +635,7 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
     if plan.scene_type == "object":
         bounds = np.stack((np.minimum(scene.bounds[0]-.65*distance, [0., 0., 0.]),
                            np.maximum(scene.bounds[1]+.65*distance, [0., 0., 0.])))
-    elif used_silhouette or occlusion_checks:
+    elif used_silhouette or occlusion_checks or any(item["geometry"] == "plate-profile" for item in details):
         bounds = np.stack((np.minimum(bounds[0], scene.bounds[0]), np.maximum(bounds[1], scene.bounds[1])))
     fov_y = math.degrees(2*math.atan(frame.depth.shape[0]/(2*frame.intrinsics[1, 1])))
     height, width = frame.depth.shape

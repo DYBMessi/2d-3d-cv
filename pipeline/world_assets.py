@@ -77,10 +77,9 @@ def object_asset(label: str, color):
         block((.12, .15, .11), (0, .11, 0), .50)
         block((1., .59, .085), (0, .45, 0), .42)
         block((.94, .53, .025), (0, .45, .052), .18)
-    elif any(name in label for name in ("cup", "mug", "杯", "bottle", "瓶", "bowl", "碗")):
-        cup = any(name in label for name in ("cup", "mug", "杯"))
+    elif any(name in label for name in ("bottle", "瓶", "bowl", "碗")):
         bottle = any(name in label for name in ("bottle", "瓶"))
-        height = .65 if bottle else .60 if cup else .32
+        height = .65 if bottle else .32
         form = trimesh.creation.annulus(r_min=.31, r_max=.36, height=height, sections=28)
         form.apply_transform(trimesh.transformations.rotation_matrix(-np.pi/2, (1, 0, 0)))
         form.apply_translation((0, height/2, 0))
@@ -93,10 +92,6 @@ def object_asset(label: str, color):
             neck.apply_transform(trimesh.transformations.rotation_matrix(-np.pi/2, (1, 0, 0)))
             neck.apply_translation((0, height+.10, 0))
             parts.append(neck)
-        if cup:
-            handle = trimesh.creation.torus(major_radius=.19, minor_radius=.045, major_sections=22, minor_sections=8)
-            handle.apply_translation((.43, .31, 0))
-            parts.append(handle)
         for part in parts:
             part.visual.vertex_colors = np.tile([*color, 255], (len(part.vertices), 1)).astype(np.uint8)
     elif any(name in label for name in ("cabinet", "shelf", "wardrobe", "dresser", "柜", "架")):
