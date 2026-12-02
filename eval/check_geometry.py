@@ -21,13 +21,51 @@ from pipeline.scene import Layer, Scene, clean_scene, combine, photo_scene, read
 from pipeline.scene_views import SLICE_AXES, SLICE_BANDS, VIEWS, orthographic_views, point_section
 from pipeline.scene_detail import refine_local_scene
 from pipeline.vlm import ClarificationNeeded, LocalizationError, NoTarget, Target, locate, parse_target, require_reference
-from pipeline.scene_plan import PlanningError, ScenePlan, parse_scene_plan, request_scene_plan
+from pipeline.scene_plan import PlanningError, ScenePlan, parse_scene_plan, plan_local_scene, request_scene_plan
+from pipeline.segmentation import isolated_subject_mask
 from pipeline.world import Camera, build_planned_world, selected_object_plan
 from pipeline.world_occlusion import align_occlusion, align_visible_depth, complete_tree_occlusions
 from pipeline.tree_asset import fit_tree_asset
 
 
 class GeometryChecks(unittest.TestCase):
+    def test_isolated_subject_recovery_needs_contrasting_single_foreground(self):
+        y, x = np.indices((100, 120))
+        fruit = ((x-60)/40)**2 + ((y-51)/42)**2 < 1
+        rgb = np.full((100, 120, 3), 248, np.uint8)
+        rgb[fruit] = [159, 55, 17]
+        target = Target("fruit", (.5, .5), (0., 0., 1., 1.))
+        missed = np.zeros_like(fruit)
+        missed[10, 20] = True
+        np.testing.assert_array_equal(isolated_subject_mask(rgb, target, missed), fruit)
+        self.assertIsNone(isolated_subject_mask(rgb, target, fruit))
+        self.assertIsNone(isolated_subject_mask(rgb, target, fruit & (x < 60)))
+        self.assertIsNone(isolated_subject_mask(rgb, Target("fruit", (.5, .5), (.3, .3, .7, .7)), missed))
+        two = rgb.copy()
+        two[35:65, 2:15] = [23, 90, 142]
+        self.assertIsNone(isolated_subject_mask(two, target, missed))
+        white = rgb.copy()
+        white[fruit] = [225, 229, 221]
+        self.assertIsNone(isolated_subject_mask(white, target, missed))
+        background = rgb.copy()
+        background[:10, :10] = [120, 110, 20]
+        self.assertIsNone(isolated_subject_mask(background, target, missed))
+
+    def test_local_planner_checks_fruit_crop_and_preserves_other_objects(self):
+        layout = {"type": "tabletop", "base": True,
+                  "items": [["apple", 100, 250, 480, 750], ["phone", 550, 200, 890, 680]]}
+        detail = {"fruit": "apple", "form": "bitten"}
+        with patch("pipeline.scene_plan.query_image", side_effect=[layout, detail]) as query:
+            plan = plan_local_scene(Image.new("RGB", (200, 100)), load_profile("gpu16"))
+        self.assertEqual([o.label for o in plan.objects], ["bitten apple", "phone"])
+        self.assertEqual(query.call_args_list[1].args[0].size, (76, 50))
+        layout["items"] = [["fruit", 0, 0, 1000, 1000]]
+        for observation, expected in (({"fruit": "pear", "form": "whole"}, "pear"),
+                                      ({"fruit": "unknown", "form": "unknown"}, "fruit")):
+            with patch("pipeline.scene_plan.query_image", side_effect=[layout, observation]):
+                plan = plan_local_scene(Image.new("RGB", (200, 100)), load_profile("gpu16"))
+            self.assertEqual(plan.objects[0].label, expected)
+
     def test_mesh_projection_uses_perspective_depth_and_nearest_surface(self):
         vertices = np.array([[0., 0., 2.], [4., 0., 2.], [0., 8., 4.],
                              [0., 0., 8.], [16., 0., 8.], [0., 16., 8.]])
@@ -60,7 +98,7 @@ class GeometryChecks(unittest.TestCase):
         mask[40, 39] = True
         self.assertIsNone(align_visible_depth(camera, mesh, mask))
 
-    def test_learned_apple_limits_hidden_depth_without_limiting_other_categories(self):
+    def test_round_apple_completion_without_limiting_other_categories(self):
         import trimesh
 
         y, x = np.indices((80, 100))
@@ -77,7 +115,8 @@ class GeometryChecks(unittest.TestCase):
                 item, = metadata["objects"]
                 span = np.ptp(np.asarray(item["bounds"]), axis=0)
                 if label == "红苹果":
-                    self.assertEqual(item["shape_prior"], "round-fruit-depth")
+                    self.assertEqual(item["geometry"], "fruit-profile")
+                    self.assertEqual(item["fruit_kind"], "apple")
                     self.assertLessEqual(span[2] / span[0], 1.15 + 1e-6)
                 else:
                     self.assertNotIn("shape_prior", item)

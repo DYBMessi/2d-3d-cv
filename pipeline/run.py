@@ -9,7 +9,7 @@ from .config import Profile
 from .depth import DepthEstimator, DepthMap
 from .pointcloud import PointCloud, build_cloud, export_cloud, target_region
 from .scene import Scene, photo_scene
-from .segmentation import SAM2Masker
+from .segmentation import SAM2Masker, isolated_subject_mask
 from .vlm import Target, locate
 
 
@@ -112,6 +112,10 @@ class Pipeline:
         started = perf_counter()
         mask = self.masker.mask(image, target, depth.depth.shape, points=points,
                                 automatic=self.profile.automatic_mask) & depth.valid
+        if not points and self.profile.automatic_mask:
+            isolated = isolated_subject_mask(depth.rgb, target, mask)
+            if isolated is not None and (isolated & depth.valid).any():
+                return isolated & depth.valid, "studio-contour", perf_counter() - started
         elapsed = perf_counter() - started
         if mask.any():
             return mask, "sam2", elapsed

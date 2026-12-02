@@ -9,6 +9,43 @@ SAM2_REVISION = "de431c4043854a71d8101e17995dfe596bf101a5"
 REGION_MODES = ("depth", "sam2")
 
 
+def isolated_subject_mask(rgb: np.ndarray, target: Target, mask: np.ndarray) -> np.ndarray | None:
+    """Recover a single contrasting subject when SAM selects a fragment of a nearly full-frame box."""
+    if target.box is None:
+        return None
+    left, top, right, bottom = target.box
+    if min(right-left, bottom-top) < .80:
+        return None
+    import cv2
+
+    height, width = mask.shape
+    edge = max(2, round(.04*min(height, width)))
+    corners = np.concatenate([rgb[:edge, :edge], rgb[:edge, -edge:],
+                              rgb[-edge:, :edge], rgb[-edge:, -edge:]]).reshape(4, -1, 3)
+    background = np.median(corners.reshape(-1, 3), axis=0).astype(np.float32)
+    corner_error = np.abs(corners-background).max(axis=2)
+    if np.quantile(corner_error, .9, axis=1).max() > 12:
+        return None
+    contrast = np.abs(rgb.astype(np.float32)-background).max(axis=2)
+    foreground = contrast > 24
+    x, y = np.rint(np.clip(target.point, 0, 1)*[width-1, height-1]).astype(int)
+    if not foreground[y, x]:
+        return None
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(foreground.astype(np.uint8))
+    selected = labels[y, x]
+    count = stats[selected, cv2.CC_STAT_AREA]
+    if not (.22*mask.size < count < .96*mask.size and count >= .97*foreground.sum()):
+        return None
+    candidate = labels == selected
+    if np.median(contrast[candidate]) < 62:
+        return None
+    # A substantial mask already on the foreground may be one of two touching objects.
+    overlap = np.count_nonzero(candidate & mask)
+    if overlap >= .20*count and overlap >= .65*mask.sum():
+        return None
+    return candidate
+
+
 class SAM2Masker:
     def __init__(self, device: str) -> None:
         self.device = device

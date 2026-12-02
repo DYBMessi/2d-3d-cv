@@ -176,6 +176,32 @@ def _check_request(supplement: str, scene_type: str) -> None:
         raise PlanningError("场景补充说明最多 1000 字。")
 
 
+def _fruit_detail(image: Image.Image, box: Box, label: str, profile: Profile) -> str:
+    name = label.casefold()
+    if name not in ("fruit", "apple", "pear"):
+        return label
+    x0, y0, x1, y1 = (round(v*n) for v, n in zip(box, image.size*2))
+    if min(x1-x0, y1-y0) < 20:
+        return label
+    prompt = (
+        'Inspect the fruit in this photograph. Return JSON {"fruit":"apple|pear|other|unknown",'
+        '"form":"whole|bitten|cut|unknown"}. Look for exposed flesh or a missing chunk caused by eating; '
+        'a stalk, natural apple dimple or off-camera edge alone does not imply a bite. '
+        'Identify a round variety by its peel and crown as well as its silhouette.'
+    )
+    try:
+        detail = query_image(image.crop((x0, y0, x1, y1)), prompt, profile, timeout=12)
+    except LocalizationError:
+        return label
+    if not isinstance(detail, dict) or detail.get("fruit") not in ("apple", "pear"):
+        return label
+    fruit = detail["fruit"]
+    if name != "fruit" and name != fruit:
+        return label
+    form = detail.get("form")
+    return f"{form} {fruit}" if form in ("bitten", "cut") else fruit
+
+
 def plan_local_scene(image: Image.Image, profile: Profile, supplement: str = "", scene_type: str = "auto") -> ScenePlan:
     _check_request(supplement, scene_type)
     instructions = json.dumps({"type": scene_type, "notes": supplement}, ensure_ascii=False)
@@ -201,7 +227,8 @@ def plan_local_scene(image: Image.Image, profile: Profile, supplement: str = "",
                 continue
             box = _coordinates(row[1:], 4)
             if box and box[0] < box[2] and box[1] < box[3]:
-                objects.append(SceneObject(id=f"object-{len(objects)+1}", label=row[0].strip()[:80],
+                label = _fruit_detail(image, box, row[0].strip()[:80], profile)
+                objects.append(SceneObject(id=f"object-{len(objects)+1}", label=label,
                                            source="observed", bbox_uv=box,
                                            support_id="base" if surfaces else None))
     if not objects and kind in ("object", "tabletop"):

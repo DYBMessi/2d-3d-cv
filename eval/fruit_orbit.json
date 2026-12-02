@@ -1,0 +1,278 @@
+{
+  "dataset": "University of Washington RGB-D Object Dataset. K. Lai, L. Bo, X. Ren, D. Fox (ICRA 2011).",
+  "dataset_url": "https://rgbd-dataset.cs.washington.edu/dataset.html",
+  "license": "Non-commercial research and educational use; original images, masks and meshes are not distributed here.",
+  "profile": "gpu16, default target upload and selection, full-surface PLY and selected-target GLB",
+  "protocol": "First available cropped RGB frame in sequence 1 for each of eight instances (two separate four-instance groups). The opposite view was selected by nearest annotated angle to +180 degrees. The model sees only the input RGB. Render the exported mesh from its stored camera after turning about world Y through the reference angle. Align mask centroids for the independent crops; match input-mask height once for scale, preserve that scale for the opposite silhouette. IoU measures the 2D outline only.",
+  "downloads": {
+    "rgb_and_masks": "https://rgbd-dataset.cs.washington.edu/dataset/rgbd-dataset/{instance}.tar",
+    "approximate_poses": "https://rgbd-dataset.cs.washington.edu/dataset/rgbd-dataset_poses/{instance}.tar",
+    "filenames": "{instance}_1_{frame}_crop.png, {instance}_1_{frame}_maskcrop.png, {instance}_1_{frame}_pose.txt"
+  },
+  "instances": {
+    "apple_1": {
+      "input": {
+        "frame": 1,
+        "pose_deg": 0.0,
+        "rgb_sha256": "d7cb144fd5170c3579973aa3b04ab5a9613a423609cbbaae3e9a831fe96e834d",
+        "mask_sha256": "b2a17755d19df6cdec66dae8f840113703e3d66be7277395bed8b03635e90da5"
+      },
+      "opposite": {
+        "frame": 101,
+        "pose_deg": 180.0,
+        "rgb_sha256": "d1862152bc5ea7501e57f8584a9f55d5843610e0c0cbc862b8fd13334c102bc8",
+        "mask_sha256": "e4999b193deacc5f378816560de73f57afb2f95fdc2bdc46df28ed8086ad7a03"
+      },
+      "rotation_degrees": 180.0,
+      "split": "diagnostic",
+      "before": {
+        "geometry": "TripoSR",
+        "front_iou": 0.8744,
+        "opposite_iou": 0.8657,
+        "glb_sha256": "fb91a6652098ffb9606c8e49964f3484b96c710671e037d974541f61791e3e5e"
+      },
+      "after": {
+        "geometry": "fruit-profile",
+        "front_iou": 0.8775,
+        "opposite_iou": 0.7615,
+        "glb_sha256": "9290ec9d1451b056246b42d8eeb71f5c823da8cfc7329bdc7ee52fb6db2ff205"
+      },
+      "final": {
+        "geometry": "fruit-profile",
+        "front_iou": 0.9124,
+        "opposite_iou": 0.9299,
+        "glb_sha256": "16d65537ee40e93c57697ceb8f443663070bd46b7a81f6dfadfdbdde491e9ca7"
+      }
+    },
+    "apple_2": {
+      "input": {
+        "frame": 1,
+        "pose_deg": 0.0,
+        "rgb_sha256": "e3d10a216980d296a3b7e6265e63dce2cdad46eadc06176ec34e4acfe411f51a",
+        "mask_sha256": "0f22326d5685337fa6dfc6a928fba7b596d1772848efbb67c2bf08a68cefdad4"
+      },
+      "opposite": {
+        "frame": 96,
+        "pose_deg": 178.12,
+        "rgb_sha256": "aa95e99a0e885cffcc4ec0522d1a2ea35f9e891b18062d087ca6389c26e753bb",
+        "mask_sha256": "a95891d2f9db443e79993c61cb4b23b8b5cf9d83bfbd14f6fcbe5435ac0979de"
+      },
+      "rotation_degrees": 178.12,
+      "split": "diagnostic",
+      "before": {
+        "geometry": "TripoSR",
+        "front_iou": 0.9272,
+        "opposite_iou": 0.8868,
+        "glb_sha256": "503dab840ff44aab33ac1b7e0ff2f47556c7001afaeef9f425735f510a408e4b"
+      },
+      "after": {
+        "geometry": "fruit-profile",
+        "front_iou": 0.921,
+        "opposite_iou": 0.8032,
+        "glb_sha256": "066bd16f399f5871e82168758dd94d9d965c2d14f3ba7ec3f8bdd1caea4b0c2c"
+      },
+      "final": {
+        "geometry": "fruit-profile",
+        "front_iou": 0.9274,
+        "opposite_iou": 0.9011,
+        "glb_sha256": "6f3b6913aa3652b036e038bb11e02b9f6aedd9c0386ebdd034bebe4e88422ac3"
+      }
+    },
+    "pear_1": {
+      "input": {
+        "frame": 1,
+        "pose_deg": 68.333,
+        "rgb_sha256": "e1fa07253b2441bc8c951885e7d8d066c8376e10723b32d9099cbd38b58ad262",
+        "mask_sha256": "e050dc49557ba2175f46b29270fafe740a9ba49f33c698382d165a870eb72772"
+      },
+      "opposite": {
+        "frame": 111,
+        "pose_deg": 251.67,
+        "rgb_sha256": "6bd4bd53516b606a796eec6c463e37af2ef82352d8500950fd088a82cb164de5",
+        "mask_sha256": "79c969c0e8c697d9c2b4b46090e9302813315344a6419189c358a3a9dd24932a"
+      },
+      "rotation_degrees": 183.337,
+      "split": "diagnostic",
+      "before": {
+        "geometry": "TripoSR",
+        "front_iou": 0.9078,
+        "opposite_iou": 0.8308,
+        "glb_sha256": "b69f90da71b634de061782bea3adee070be973f452a1139eddc7aec8be0f14f2"
+      },
+      "after": {
+        "geometry": "fruit-profile",
+        "front_iou": 0.9069,
+        "opposite_iou": 0.7156,
+        "glb_sha256": "dc059befb0d8d1026b14e8475400775be68fe0c7d1a6000e9aede31aa3ee38dd"
+      },
+      "final": {
+        "geometry": "fruit-profile",
+        "front_iou": 0.9102,
+        "opposite_iou": 0.7923,
+        "glb_sha256": "02febe989e5442357a45b386a5c3f66da2e6437c9a945949bd92d4265a4c3b9a"
+      }
+    },
+    "pear_2": {
+      "input": {
+        "frame": 1,
+        "pose_deg": 86.471,
+        "rgb_sha256": "9d81e2a5bdb583d866c7024f6229c84c6d621e205f557e26ebd8dc9977054d0d",
+        "mask_sha256": "3aa946982eb879b4e1033899dd038636a7ff5e4c2065e01db290d371d0bd4b38"
+      },
+      "opposite": {
+        "frame": 101,
+        "pose_deg": 262.94,
+        "rgb_sha256": "08703af696ced24a5a5e2e4ab5411f906f6ef9f5060198802a3f2a3e08276c02",
+        "mask_sha256": "8f806dbd5951cc240ea14d67aa38a2e5200a9460d467b6c65f8b8aff370892a9"
+      },
+      "rotation_degrees": 176.469,
+      "split": "diagnostic",
+      "before": {
+        "geometry": "TripoSR",
+        "front_iou": 0.9288,
+        "opposite_iou": 0.7648,
+        "glb_sha256": "bcd5f9f2bff6fdf11eb19e28f111cfbb998a4c64beda24061056ba5850b0b1f5"
+      },
+      "after": {
+        "geometry": "fruit-profile",
+        "front_iou": 0.8541,
+        "opposite_iou": 0.6405,
+        "glb_sha256": "87a26dc34452020a63ea52daa7d6ef7f565f69447ec9f94ecb1c3fa38b27ec97"
+      },
+      "final": {
+        "geometry": "fruit-profile",
+        "front_iou": 0.9162,
+        "opposite_iou": 0.8369,
+        "glb_sha256": "e892cd833aa761d76d964e18feefefb3aa7cedfe90773f7a4d7b62942cb4b1ca"
+      }
+    },
+    "apple_3": {
+      "input": {
+        "frame": 1,
+        "pose_deg": 172.5,
+        "rgb_sha256": "c4f1600f4c0821be1c56b0d0ab5d04be16d4bdaa43ed0fd84f1067d4cd9c2277",
+        "mask_sha256": "81242e518f4a7f59ce384bfa28412c60287c73fdce7a07dc4c2a7530b24b92f8"
+      },
+      "opposite": {
+        "frame": 96,
+        "pose_deg": 350.62,
+        "rgb_sha256": "91cf323961a9ed51a683a75240ca3ca503d2fdb4bfbdfcfefb07efe698f496ce",
+        "mask_sha256": "756a5184df9148f96369155f65a4ca2b39fff4e3f63e1c6d80234ab1cb0d6a85"
+      },
+      "rotation_degrees": 178.12,
+      "split": "holdout",
+      "before": {
+        "geometry": "TripoSR",
+        "front_iou": 0.9275,
+        "opposite_iou": 0.9143,
+        "glb_sha256": "bef887bf48596878e69fdd7221f00cf98a77088079fd4d6ce3c9c3a90f0329de"
+      },
+      "final": {
+        "geometry": "fruit-profile",
+        "front_iou": 0.9309,
+        "opposite_iou": 0.9019,
+        "glb_sha256": "f244d13f89a17d90edeef9d1117a609932bfac519f99f8f246c7e238f71c012b"
+      }
+    },
+    "apple_4": {
+      "input": {
+        "frame": 1,
+        "pose_deg": 350.22,
+        "rgb_sha256": "0fa2ff8fb0e86340995c0c34ba06eb796a32e95cfd3224e43ee8e3c1cc72b811",
+        "mask_sha256": "5e7b25b906c42b91c7f77d485f799ca388b046c0091118912398f99bc9b6001f"
+      },
+      "opposite": {
+        "frame": 91,
+        "pose_deg": 166.3,
+        "rgb_sha256": "30daf82406bc932771a281483a5b7759484d62cf607772f96b796be77b3becd9",
+        "mask_sha256": "6c59255379048ec9aec491f192ae0b515bab05f1e544d30bd95d88d43f5d385a"
+      },
+      "rotation_degrees": 176.07999999999998,
+      "split": "holdout",
+      "before": {
+        "geometry": "TripoSR",
+        "front_iou": 0.9025,
+        "opposite_iou": 0.8805,
+        "glb_sha256": "4de51f50c9c06f6910330cbfab244a131de1e089623b47da52eb8eb0faf93b2b"
+      },
+      "final": {
+        "geometry": "fruit-profile",
+        "front_iou": 0.922,
+        "opposite_iou": 0.8991,
+        "glb_sha256": "397aff8403f73a350a251f96619e4cdc76834972a3f6c81785cf2da0e5b31133"
+      }
+    },
+    "pear_3": {
+      "input": {
+        "frame": 1,
+        "pose_deg": 324.0,
+        "rgb_sha256": "22957ad52feae629e8ac4f5d5c5b877a4e43a971afe5a9e9ecb1cf45754c8c46",
+        "mask_sha256": "965f6ca039bf24ee938de18af46d62fef53e9ee016776cf0de7a22ee1ee38edb"
+      },
+      "opposite": {
+        "frame": 101,
+        "pose_deg": 144.0,
+        "rgb_sha256": "6e50f511cf0702433db7decf3d929b32b625468a148c819d4f9a2456f8995b72",
+        "mask_sha256": "bf0d87bef531484d7720682d2c2899fa91aacffbe114b6138e65627f6cd9cc4e"
+      },
+      "rotation_degrees": 180.0,
+      "split": "holdout",
+      "before": {
+        "geometry": "TripoSR",
+        "front_iou": 0.8673,
+        "opposite_iou": 0.6759,
+        "glb_sha256": "fa07b5bd9ad2bb6596214b6892da2e9ef2f641b37303a23fcb60987d549c18a0"
+      },
+      "final": {
+        "geometry": "fruit-profile",
+        "front_iou": 0.8854,
+        "opposite_iou": 0.6996,
+        "glb_sha256": "36c121e8eab77cac7717227455555fa1f11a66893cb51acb288ddc56e73eb108"
+      }
+    },
+    "pear_4": {
+      "input": {
+        "frame": 1,
+        "pose_deg": 320.87,
+        "rgb_sha256": "bae11f6052e1ab67721479757cb07ddad182422595d8307779c74fa81d4bf13c",
+        "mask_sha256": "4986d84756991583605a9d1a21a6e90316c2666c5fb2f84dc82fd309fb8ee9bb"
+      },
+      "opposite": {
+        "frame": 91,
+        "pose_deg": 136.96,
+        "rgb_sha256": "170ebfe9307b31c79a7a71d2259d70e188f10b66c2516261e67172c51cfb46ff",
+        "mask_sha256": "cfa3536af307c4f6b4f49a2030ca792f105f9c7443b44dcb645db33ee6470a1b"
+      },
+      "rotation_degrees": 176.09,
+      "split": "holdout",
+      "before": {
+        "geometry": "TripoSR",
+        "front_iou": 0.9127,
+        "opposite_iou": 0.7253,
+        "glb_sha256": "c2b10c5993592c05105ca1fd5000cdd618e264cc2671265f80428e0a25ceddcd"
+      },
+      "final": {
+        "geometry": "fruit-profile",
+        "front_iou": 0.9049,
+        "opposite_iou": 0.7554,
+        "glb_sha256": "3c5ae85a542762eca46f024fc6081244b17c9969956a4335f274140e778c3073"
+      }
+    }
+  },
+  "mean_opposite_iou": {
+    "diagnostic": {
+      "before": 0.837,
+      "after": 0.7302,
+      "final": 0.865
+    },
+    "holdout": {
+      "before": 0.799,
+      "final": 0.814
+    }
+  },
+  "phase_names": {
+    "before": "previous published generic mesh",
+    "after": "first fruit-profile prototype",
+    "final": "released after diagnosis on the first four instances"
+  }
+}

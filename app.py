@@ -198,8 +198,8 @@ def build_app(pipeline: Pipeline, workspace: Path, voice: ChineseTranscriber | N
                     method = "沿可见外沿拟合浅盘" if asset.get("dish_outline") == "contour" else "圆盘盘沿拟合"
                 elif method == "flat-tool":
                     method = "沿照片轮廓和开孔拟合薄工具"
-                elif asset.get("shape_prior") == "round-fruit-depth":
-                    method += " + 圆果厚度约束"
+                elif method == "fruit-profile":
+                    method = "按梨肩、果颈与果腹轮廓拟合" if asset.get("fruit_kind") == "pear" else "按苹果冠部与果腹轮廓拟合"
                 elif method == "silhouette":
                     setup = "请安装图生 3D 模型后再尝试。" if asset_model is None else "可修正目标掩码后重试。"
                     return gr.skip(), gr.skip(), f"当前只得到可见轮廓的近似厚度。{setup}", gr.skip()

@@ -16,6 +16,7 @@ from .asset_model import AssetGenerationError, AssetGenerator, NAME as ASSET_MOD
 from .cup_asset import cup_rim_rotation, fit_cup_asset, is_cup
 from .depth import DepthMap
 from .depth_edges import repair_depth_edges
+from .fruit_asset import fit_fruit_asset
 from .plate_asset import fit_plate_asset, is_round_plate, is_table_plate
 from .run import Pipeline, Result
 from .scene_plan import Assumption, SceneObject, ScenePlan
@@ -28,10 +29,6 @@ from .world_occlusion import align_occlusion, align_visible_depth, complete_tree
 _FLOOR = {"floor", "ground", "terrain", "road", "tabletop", "地面", "地板", "地形", "桌面", "道路"}
 _WALL = {"wall", "墙", "墙面"}
 _SIDE_AXES = {"left": (0, 0), "right": (0, 1), "far": (2, 0), "near": (2, 1)}
-_ROUND_FRUIT = re.compile(
-    r"(?:(?:red|green|yellow|ripe|whole)\s+)*(?:apple|pear)|(?:红|绿|青|黄|黄色|完整的)*(?:苹果|梨|梨子)",
-    re.IGNORECASE,
-)
 _FLAT_TOOL = re.compile(r"\b(?:scissors|shears|door key|house key)\b|剪刀|剪子|钥匙", re.IGNORECASE)
 
 
@@ -379,7 +376,10 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         x0, y0, x1, y1 = item.bbox_uv
         target = Target(item.label, ((x0+x1)/2, (y0+y1)/2), item.bbox_uv)
         box = _box_mask(item.bbox_uv, frame.depth.shape)
-        mask = box & pipeline._mask(image, frame, target)[0] & frame.valid
+        mask, method, _ = pipeline._mask(image, frame, target)
+        if method != "studio-contour":
+            mask = mask & box
+        mask = mask & frame.valid
         if np.count_nonzero(mask) >= 12:
             shape_masks[item.id] = mask
         masks[item.id] = shape_masks.get(item.id, box & frame.valid)
@@ -477,10 +477,14 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         asset_rgb = completion.rgb if completion else frame.rgb
         support_height = supporting.get(item.support_id, centers[item.id][1] if plan.scene_type == "object" else floor)
         cup, plate, tree = None, None, None
+        fruit = fit_fruit_asset(item.label, camera, shape_mask, support_height if item.support_id else None,
+                                visible_shape=item.visible_shape)
         mesh = None
         dish_label = is_table_plate(item.label, item.visible_shape)
         cup_label = is_cup(item.label, item.visible_shape)
-        if dish_label and shape_mask is not None:
+        if fruit is not None:
+            mesh, geometry = fruit.mesh, "fruit-profile"
+        elif dish_label and shape_mask is not None:
             plate = fit_plate_asset(camera, shape_mask, support_height, distance, measurements[item.id], color,
                                     box=item.bbox_uv, nonround=not is_round_plate(item.label, item.visible_shape))
             if plate is not None:
@@ -520,11 +524,10 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
             if np.max(rays[:, 1]) < -.12:
                 across = np.diff(rays/(-rays[:, 1:2]), axis=0)[0]
                 yaw = float(np.clip(np.arctan2(-across[2], across[0]), -np.pi/3, np.pi/3))
-        round_fruit = False
         depth_alignment = None
         if geometry == "silhouette":
             used_silhouette = True
-        elif plate is None and geometry != "flat-tool":
+        elif plate is None and fruit is None and geometry != "flat-tool":
             depth_width_limit = None
             if geometry == "template":
                 yaw = _object_yaw(item.facing, centers[item.id], centers)
@@ -535,12 +538,6 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
                                                             (columns.max()+1)/w, (rows.max()+1)/h)})
                 if any(name in item.label.casefold() for name in ("tree", "树", "shrub", "bush", "灌木")):
                     depth_width_limit = 1.1
-                if geometry == ASSET_MODEL_NAME and _ROUND_FRUIT.fullmatch(item.label.strip()):
-                    # Round fruit rarely has an unseen depth twice its visible width.
-                    # Restrict only confidently named instances away from the image border.
-                    round_fruit = all(.02 < edge < .98 for edge in item.bbox_uv)
-                    if round_fruit:
-                        depth_width_limit = 1.15
             mesh = _place_asset(mesh, camera, measurements[item.id], support_height, yaw, distance, walls, item, bounds,
                                 depth_width_limit=depth_width_limit, crown_depth_ratio=tree.depth_ratio if tree else None,
                                 preserve_radius=cup is not None)
@@ -561,9 +558,8 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         if plate is not None:
             details[-1]["dish_center_height"] = plate.support_height
             details[-1]["dish_outline"] = plate.outline
-        if round_fruit:
-            details[-1]["shape_prior"] = "round-fruit-depth"
-            warnings.append(f"「{item.label}」的前后厚度使用圆果形状约束。")
+        if fruit is not None:
+            details[-1].update(fruit_kind=fruit.kind, fruit_stem=fruit.stem)
         if depth_alignment is not None:
             details[-1]["visible_depth_alignment"] = depth_alignment
         if completion:
@@ -607,7 +603,7 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         mesh = scene.geometry[f"object {item['id']}"]
         if item["id"] in fitted_ids:
             item.update(_asset_position(camera, mesh))
-        if "crown_form" in item or item["geometry"] in ("cup-profile", "plate-profile"):
+        if "crown_form" in item or item["geometry"] in ("cup-profile", "plate-profile", "fruit-profile"):
             # Cache smooth normals for the GLB exporter after the final placement.
             _ = mesh.vertex_normals
     if not details and (plan.scene_type in ("object", "tabletop") or (generator is not None and plan.objects)):
@@ -622,6 +618,8 @@ def build_planned_world(pipeline: Pipeline, image, focal, plan: ScenePlan, direc
         warnings.append("杯口和杯身按照片轮廓估计，杯把以可见的侧向开孔为依据。")
     if any(item["geometry"] == "plate-profile" for item in details):
         warnings.append("浅盘依照可见盘沿和支撑面拟合，中心保留浅凹面。")
+    if any(item["geometry"] == "fruit-profile" for item in details):
+        warnings.append("苹果和梨按照片中的果肩、果腹、两侧外沿和可辨果梗生成，背面形状与果皮颜色由单图估计。")
     if any(item["geometry"] == "flat-tool" for item in details):
         warnings.append("扁平工具保留照片中的外沿与开孔，厚度按工具尺寸估计。")
     for i, data in enumerate(details):

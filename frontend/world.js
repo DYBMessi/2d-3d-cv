@@ -131,6 +131,42 @@ export function mount(root) {
 
     function turnBehind() {
         const targets = [...(metadata.objects || [])].sort((a, b) => b.visible_faces - a.visible_faces);
+        if (metadata.scene_type === "tabletop" && targets.length &&
+            targets.every(item => item.bounds?.length === 2)) {
+            const bounds = new THREE.Box3();
+            const corners = [];
+            for (const {bounds: [min, max]} of targets) {
+                for (const x of [min[0], max[0]]) for (const y of [min[1], max[1]]) {
+                    for (const z of [min[2], max[2]]) {
+                        const point = new THREE.Vector3(x, y, z);
+                        bounds.expandByPoint(point);
+                        corners.push(point);
+                    }
+                }
+            }
+            const center = bounds.getCenter(new THREE.Vector3());
+            const direction = new THREE.Vector3(-center.x, 0, -center.z).normalize();
+            direction.applyAxisAngle(up, THREE.MathUtils.degToRad(145));
+            direction.y = .38;
+            direction.normalize();
+            camera.position.copy(center).add(direction);
+            camera.lookAt(center);
+            const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+            const vertical = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+            const projection = camera.projectionMatrix.elements;
+            const fx = projection[0] / Math.max(.1, .88 - Math.abs(projection[8]));
+            const fy = projection[5] / Math.max(.1, .88 - Math.abs(projection[9]));
+            const distance = Math.max(camera.near * 2, ...corners.map(point => {
+                const relative = point.sub(center);
+                const extent = Math.max(fx * Math.abs(relative.dot(right)), fy * Math.abs(relative.dot(vertical)));
+                return relative.dot(direction) + extent + camera.near;
+            }));
+            camera.position.copy(center).addScaledVector(direction, distance);
+            low.min(camera.position);
+            high.max(camera.position);
+            host.dataset.flankView = "rear";
+            return;
+        }
         const furniture = targets.filter(item => /sofa|couch|chair|table|desk|bed|cabinet|椅|桌|沙发|床|柜/i.test(item.label));
         const ray = new THREE.Raycaster();
         let best;
