@@ -1,5 +1,5 @@
 2026-11-27T16:54:31+08:00
-Using CPython 3.12.15 interpreter at: /home/dyb/agent/bin/python3.12
+Using CPython 3.12.15 interpreter at: ${HOME}/agent/bin/python3.12
 Creating virtual environment at: .venv
 Activate with: source .venv/bin/activate
 Resolved 32 packages in 34ms
@@ -144,13 +144,13 @@ Installed 5 packages in 101ms
  + transformers==5.17.0
 Checked 126 packages in 6ms
 All installed packages are compatible
-<project>/.runs/optimization/final-clean/.venv/lib/python3.12/site-packages/moviepy/config_defaults.py:47: SyntaxWarning: invalid escape sequence '\P'
+${PROJECT_ROOT}/.runs/optimization/final-clean/.venv/lib/python3.12/site-packages/moviepy/config_defaults.py:47: SyntaxWarning: invalid escape sequence '\P'
   IMAGEMAGICK_BINARY = r"C:\Program Files\ImageMagick-6.8.8-Q16\magick.exe"
-<project>/.runs/optimization/final-clean/.venv/lib/python3.12/site-packages/moviepy/video/io/ffmpeg_reader.py:294: SyntaxWarning: invalid escape sequence '\d'
+${PROJECT_ROOT}/.runs/optimization/final-clean/.venv/lib/python3.12/site-packages/moviepy/video/io/ffmpeg_reader.py:294: SyntaxWarning: invalid escape sequence '\d'
   lines_video = [l for l in lines if ' Video: ' in l and re.search('\d+x\d+', l)]
-<project>/.runs/optimization/final-clean/.venv/lib/python3.12/site-packages/moviepy/video/io/ffmpeg_reader.py:367: SyntaxWarning: invalid escape sequence '\d'
+${PROJECT_ROOT}/.runs/optimization/final-clean/.venv/lib/python3.12/site-packages/moviepy/video/io/ffmpeg_reader.py:367: SyntaxWarning: invalid escape sequence '\d'
   rotation_lines = [l for l in lines if 'rotate          :' in l and re.search('\d+$', l)]
-<project>/.runs/optimization/final-clean/.venv/lib/python3.12/site-packages/moviepy/video/io/ffmpeg_reader.py:370: SyntaxWarning: invalid escape sequence '\d'
+${PROJECT_ROOT}/.runs/optimization/final-clean/.venv/lib/python3.12/site-packages/moviepy/video/io/ffmpeg_reader.py:370: SyntaxWarning: invalid escape sequence '\d'
   match = re.search('\d+$', rotation_line)
 [93m[WARN ] Dependency `gsplat` is required for rendering 3DGS. Install via: pip install git+https://github.com/nerfstudio-project/gsplat.git@0b4dddf04cb687367602c01196913cde6a743d70[0m
 

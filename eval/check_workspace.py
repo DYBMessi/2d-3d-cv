@@ -8,6 +8,12 @@ from playwright.sync_api import expect, sync_playwright
 
 def run(page, url, artifacts):
     page.goto(url, wait_until="domcontentloaded")
+    thumbnails = page.locator("#sample-strip button img")
+    expect(thumbnails).to_have_count(6)
+    page.wait_for_function(
+        """() => Array.from(document.querySelectorAll("#sample-strip button img"))
+            .every(image => image.complete && image.naturalWidth > 0)"""
+    )
     for width in (320, 390, 1440):
         page.set_viewport_size({"width": width, "height": 900})
         for name in ("目标点云", "点云分层预览", "单图生成 3D 场景"):

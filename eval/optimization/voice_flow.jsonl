@@ -2,4 +2,4 @@
 {"test": "silent_recording", "feedback": "没有识别到语音，请重试或直接输入。", "text_preserved": true}
 {"test": "cancel_recording", "feedback": "录音已取消。", "text_preserved": true}
 {"test": "invalid_audio", "feedback": "转写失败，请重新录音或直接输入。", "text_preserved": true}
-{"test": "text_voice_point_cloud_match", "raw_transcript": "找黄色李左边的红苹果。", "confirmed_prompt": "找黄色梨左边的红苹果", "target": "目标：红苹果 · 47,016 个目标点 · 估算米制尺度", "scene_sha256": "290412bb9fe791733a499507c0a06344ddabccacfe1c6a688a6f47c98dabded0", "speech_start_ms": 9825, "output": "<project>/.runs/optimization/followup-lab96/voice.mp4"}
+{"test": "text_voice_point_cloud_match", "raw_transcript": "找黄色李左边的红苹果。", "confirmed_prompt": "找黄色梨左边的红苹果", "target": "目标：红苹果 · 47,016 个目标点 · 估算米制尺度", "scene_sha256": "290412bb9fe791733a499507c0a06344ddabccacfe1c6a688a6f47c98dabded0", "speech_start_ms": 9825, "output": "${PROJECT_ROOT}/.runs/optimization/followup-lab96/voice.mp4"}

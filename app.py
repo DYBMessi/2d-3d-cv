@@ -89,6 +89,8 @@ def build_app(pipeline: Pipeline, workspace: Path, voice: ChineseTranscriber | N
               asset_model: AssetGenerator | None = None) -> gr.Blocks:
     scale = "估算米制尺度" if pipeline.profile.depth_is_metric else "相对尺度"
     voice = voice or ChineseTranscriber()
+    # Built-in sample icons must survive Gradio's cleanup of temporary results.
+    gr.set_static_paths([EXAMPLES / filename for _, filename, _ in SAMPLES])
 
     def transcribe(recording: str | None, use_recording: bool):
         if not use_recording:
