@@ -14,7 +14,7 @@ Upload a photo, name an object in Chinese, and rotate its colored point cloud in
 
 Select the spoon in the scene to compare its bowl and handle with the original photo crop. Rotate the spoon to inspect the hollow, then switch back to the full table to see where it rests. The same control lets you inspect the mug handle or a plate rim. [Spoon comparison](eval/spoon-comparison.jpg) · [Pastry and plate placement](eval/plated-food.jpg) · [Cup and plate comparison](eval/tableware-repair.jpg)
 
-In the preceding release, across seven spoon photographs, the lightweight profile passed the shape checks on 6/7 full scenes and 5/7 selected objects. On the two final held-out photos, it passed 1/2 and 1/2 respectively. [Per-photo evaluation](eval/spoon_checks.json)
+On seven existing spoon photos, the final lightweight regression passed the specified spoon in **6/7** selected-object runs and **7/7** automatically generated scenes. The preceding release passed **5/7** and **6/7**, respectively. These shape checks score one designated spoon per photo. [Earlier per-photo scores](eval/spoon_checks.json) · [Final regression scores](eval/instance_controls.json)
 
 ## Similar objects and occlusion
 
@@ -24,20 +24,24 @@ Choose **交叠银勺** (stacked spoons), open **单图生成 3D 场景**, and c
 
 A crop around a hand or dish helps the local model count utensils. Mask R-CNN proposes visible instances at several scales, and SAM 2 refines their outlines. The program fits each mesh separately and checks whether a modeled sink or pan hides metal that is visible in the photo. If a single spoon and a fork share a bounding box, the system checks which handle each model found before adding a second spoon. The covered part of the lower spoon is inferred from its visible rim and the neighboring bowl. Model setup downloads the detector (177 MiB). [Torchvision model card](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.detection.maskrcnn_resnet50_fpn_v2.html)
 
-The first revision recovered the original wooden spoon and separated the original stacked pair, yet failed all **five new two-spoon scenes** in its first held-out test. We used those cases to diagnose missing utensils and incorrect depth order. We then froze the second revision and tested it on **ten other COCO val2017 photos**, including five spoon pairs and one fork pair. Each full-scene pass requires two **different** meshes to match both visible reference outlines.
+The first revision recovered the original wooden spoon and separated the original stacked pair. In the first held-out batch, both profiles passed **0/5** spoon-pair scenes. After using those photos to diagnose missed objects and depth-order errors, the final revision passed **2/5** with the lightweight profile and **4/5** with the lab profile on the same five photos. Those are regression results. [First batch and regressions](eval/instance_checks.json)
 
-| Ten newly held-out photos | Selected object, first → final | Both objects in scene, first → final | Spoon pairs in scene, first → final |
+The table below compares both revisions on the **same 10 COCO val2017 photos held out from project development**. Each photo has two designated objects of the same class, with overlapping reference boxes. Five of the ten are spoon pairs. The other five comprise a fork pair, two cup pairs, a bottle pair, and an apple pair.
+
+| Profile | Prompt-selected asset (10 photos) | Both designated objects in the automatic scene (10 photos) | Spoon-pair subset (5 of 10 photos) |
 | --- | ---: | ---: | ---: |
 | Lightweight (8B) | 4/10 → 4/10 | 0/10 → 1/10 | 0/5 → 1/5 |
 | Lab (27B) | 4/10 → 6/10 | 1/10 → 2/10 | 0/5 → 1/5 |
 
-The final lab scene passed on two of ten photos, including one of the five spoon pairs. In the fork photo both meshes matched when viewed on their own, yet the assembled scene hid too much of one fork. Automatic assembly on unfamiliar photos remains unreliable.
+Each cell shows passes from the initial repair → frozen final reconstruction build. The selected-asset workflow is a separate run guided by a Chinese prompt. The automatic-scene workflow requires two distinct meshes matched one-to-one to the two designated instances. Both must reach visible silhouette IoU ≥ 0.50 from the input camera and neighbor leakage ≤ 0.25. The leakage rate uses the smaller of the predicted area and the neighbor-only reference area as its denominator. Failed exports count in the totals. This test scores projected visible geometry for the designated instances.
+
+In the final revision, the lightweight profile passed **V03** in the automatic scene, and the lab profile passed **V03 and V08**. The V03 spoons have overlapping reference boxes and a 9-pixel gap between their visible masks. The V06 forks both passed when projected separately. After assembly, one lab-profile fork dropped from **0.760 to 0.330** IoU. [Scores and thresholds](eval/instance_followup.json) · [Scoring implementation](eval/instance_checks.py)
 
 ![Visible reference, previous scene, final isolated meshes and final assembled scene on other photographs](eval/instance-validation.jpg)
 
-Try the same uploads in the web app. These original photographs show a successful spoon pair, a fork pair that failed in the scene, and an apple hidden behind another. [V03 spoons](https://s3.amazonaws.com/images.cocodataset.org/val2017/000000088040.jpg) · [V06 forks](https://s3.amazonaws.com/images.cocodataset.org/val2017/000000017714.jpg) · [V10 apples](https://s3.amazonaws.com/images.cocodataset.org/val2017/000000537506.jpg)
+To rerun the examples, upload the original photographs and use the prompts and profiles in the evaluation records. [V03 spoons](https://s3.amazonaws.com/images.cocodataset.org/val2017/000000088040.jpg) · [V06 forks](https://s3.amazonaws.com/images.cocodataset.org/val2017/000000017714.jpg) · [V10 apples](https://s3.amazonaws.com/images.cocodataset.org/val2017/000000537506.jpg)
 
-[Ten held-out cases and scores](eval/instance_followup.json) · [First 18 photos, original cases and all three revisions](eval/instance_checks.json) · [Earlier cross-photo contact sheet](eval/instance-pairs.jpg) · [Existing photo controls](eval/instance_controls.json)
+[Full protocol and reproduction commands](eval/acceptance.md#相似物体与遮挡的逐件验收) · [Earlier cross-photo contact sheet](eval/instance-pairs.jpg)
 
 ## Run locally
 
@@ -123,21 +127,25 @@ export HF_HOME="$PWD/.cache/huggingface"
 
 ## Evaluation and code
 
-On the apple-and-pear example in the lightweight profile, overlap between the reconstructed outline and the reference silhouette in the original view rose from 0.8535 to 0.9265 for the apple and from 0.7922 to 0.9277 for the pear (intersection over union, IoU). Both fruits passed the shape checks on this example. On four development photos, a close-up could make the segmenter select the white background. After recovering a single contrasting foreground and checking ambiguous fruit labels, both workflows improved from 1/4 to 4/4 on those photos. On a separate bitten apple, both workflows recognized the damage and used the photo-based mesh.
+On the apple-and-pear example in the lightweight profile, overlap between the reconstructed outline and the reference silhouette in the original view rose from 0.8535 to 0.9265 for the apple and from 0.7922 to 0.9277 for the pear (intersection over union, IoU). Both fruits passed the shape checks on this example. On four development photos, a close-up could make the segmenter select the white background. After recovering a single contrasting foreground and checking ambiguous fruit labels, both lightweight workflows improved from 1/4 to 4/4 on those photos. On a separate bitten apple, both lightweight workflows recognized the damage and used the photo-based mesh.
 
 On three new whole-fruit photos held out of development, each workflow went from 0/3 to 2/3. The separate apple and the mottled pear passed. The pear held in a hand was placed too far from its image position. Both workflows identified the apple slices in a separate lunchbox photo, but their projected outline missed the threshold. [Fruit measurements](eval/fruit_checks.json)
 
 Four additional turntable objects had real photographs from the opposite side. Mean silhouette IoU against the view about 180° away rose from 0.799 to 0.814. Three outlines improved and one declined. [Opposite-view measurements](eval/fruit_orbit.json)
 
-The upload benchmark scores each selected object twice, once from the target-completion workflow and once inside an automatically planned scene. The score includes the projected outline and object-specific geometry, such as the number of open handles on a cup. The scene columns refer to that object.
+The tableware upload benchmark scores one designated object per photo. It projects the mesh in isolation for both the target-completion workflow and the mesh selected from an automatically generated scene. It checks the projected outline and object-specific geometry, such as the number of handle openings on a cup.
 
 | Tableware and control photos | Lightweight target | Lightweight scene | Lab target | Lab scene |
 | --- | ---: | ---: | ---: | ---: |
 | 8 development photos | 8/8 | 8/8 | 7/8 | 6/8 |
 | 4 held-out photos | 3/4 | 2/4 | 3/4 | 1/4 |
 
-On the held-out photos, the transparent glass could acquire a sealed top in the scene, and a heavily occluded rectangular plate could fragment or disappear. The earlier visible-surface point-cloud benchmark passed 37/50 routine cases with the lightweight profile and 39/50 with the lab profile. [Upload results per photo](eval/tableware_uploads.json) · [Point-cloud benchmark](eval/holdout.md)
+On the held-out tableware photos, the transparent glass could acquire a sealed top in the scene, and a heavily occluded rectangular plate could fragment or disappear. [Upload results per photo](eval/tableware_uploads.json)
 
-The calibrated RGB multi-view mesh passed the depth and error thresholds for all 6 original scene/profile combinations and for 1/6 on additional reference views of the same scenes. Measured RGB-D fusion passed 6/6 against the RGB point-cloud baseline and 1/3 against point clouds built from the same RGB-D inputs. [RGB results](eval/surface_repair_checks.json) · [RGB-D results](eval/rgbd_quality_checks.json) · [Experiment report in Chinese (PDF)](report.pdf) · [Editable report (Word)](report.docx)
+**Visible-surface point clouds.** On the fixed 20-photo regression set, the optimized lightweight and lab profiles reached **19/20** and **18/20** full passes. In the second independent set of 50 routine photos, both profiles located the target on **48/50**. Full passes also required a mask of sufficient precision and coverage and recognizable geometry after rotation. The lightweight and lab profiles reached **37/50** and **39/50**, below the **46/50** acceptance threshold. [Protocol](eval/holdout.md) · [Per-photo scores](eval/optimization/followup.csv)
+
+**Single-photo indoor scenes.** On six independent photos, the object-mesh version passed the source-view layout check on **5/6** (lightweight) and **4/6** (lab). Both profiles passed browser navigation and GLB reopening on **6/6** and far-side geometry on **0/6**. [Indoor scene scores](eval/world_shapes.csv) · [Protocol](eval/acceptance.md#triposr-物体形体补全复测)
+
+**Calibrated multi-view scenes.** The RGB mesh passed **6/6** scene/profile combinations on the original reference views used for resolution selection, and **1/6** on nine additional reference views of the same three scenes. Measured RGB-D fusion passed **6/6** against the RGB point-cloud baseline and **1/3** against point clouds built from the same RGB-D inputs. [RGB results](eval/surface_repair_checks.json) · [RGB-D results](eval/rgbd_quality_checks.json) · [Public technical report (PDF)](report.pdf) · [Public technical report (Word)](report.docx)
 
 `app.py` starts the web app. `pipeline/` contains the inference and geometry code, `configs/` the two model profiles, `assets/` the examples and image credits, and `eval/` the scripts, scores and comparisons. The code is MIT-licensed. The fruit photograph by Yves Geissbühler and the coffee photograph by www.Pixel.la Free Stock Photos are CC0. The gallery includes renderings generated from those photographs. [Code license](LICENSE) · [Photo credits](assets/examples/SOURCES.md) · [Third-party notices](NOTICE.md)
